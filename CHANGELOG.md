@@ -320,6 +320,7 @@ hook processing as a kernel domain plugin.
 - `omnibase_spi` ^0.9.0
 - Python >=3.12
 
+[0.9.2]: https://github.com/OmniNode-ai/omniintelligence/compare/v0.9.1...v0.9.2
 [0.6.0]: https://github.com/OmniNode-ai/omniintelligence/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/OmniNode-ai/omniintelligence/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/OmniNode-ai/omniintelligence/compare/v0.3.0...v0.4.0
