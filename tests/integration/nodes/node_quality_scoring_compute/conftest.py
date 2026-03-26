@@ -3,8 +3,7 @@
 
 """Fixtures for quality_scoring_compute integration tests.
 
-This module provides pytest fixtures for testing the NodeQualityScoringCompute
-node against real Python files from the codebase. Fixtures include:
+Shared fixtures for NodeQualityScoringCompute test suite, covering:
 
 - Path constants for project structure navigation
 - Quality threshold constants for test assertions
