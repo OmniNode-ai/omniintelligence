@@ -341,6 +341,7 @@ class TestBloomEvalGoldenChain:
             from omnibase_infra.models import ModelNodeIdentity
         except ImportError:
             pytest.skip("omnibase_infra not installed")
+            return
 
         bus = EventBusInmemory(environment="test", group="test-group")
         await bus.start()
