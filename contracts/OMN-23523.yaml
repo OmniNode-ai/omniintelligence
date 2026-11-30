@@ -80,3 +80,10 @@ dod_evidence:
         cwd: ${OMNI_HOME}/omniintelligence
     binds_ac:
       - AC3
+context:
+  ac_binding_provenance:
+    dod-omn23523-ac2-uniqueness-test:
+      - label: AC2
+        criterion_hash: sha256:a0fac2020ef935eb8fa2e7b7c392f374d5c2a19f01eb1810be341e4c8d34df2a
+        proposed_by: lane=dod-closeout-bind-2026-11-30T0745Z-c2
+        accepted_by: lane=dod-closeout-accept-2026-11-30T0745Z-c2
