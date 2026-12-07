@@ -4,6 +4,18 @@ ticket_id: OMN-25664
 title: Repo Evidence Gate caller runs on pull_request
 summary: >-
   The Repo Evidence Gate caller uses the pull_request event with its existing filters and check name.
+context:
+  ac_binding_provenance:
+    caller-trigger-accepted-20261206t2145z:
+      - label: AC1
+        criterion_hash: sha256:3db8c2591152f39165db991580497e350bcefb0f7691d2e79eaf076a96ba93cd
+        proposed_by: lane=dod-closeout-bind-2026-12-06T2145Z-c1
+        accepted_by: lane=dod-closeout-accept-2026-12-06T2145Z-c1
+    caller-regression-tests-accepted-20261206t2145z:
+      - label: AC2
+        criterion_hash: sha256:b3786194ac0a1f9a0eee0e3252e03d8c61c620cf294fd96c7086b96b0b0d2bdb
+        proposed_by: lane=dod-closeout-bind-2026-12-06T2145Z-c1
+        accepted_by: lane=dod-closeout-accept-2026-12-06T2145Z-c1
 requirements:
   - id: req-repo-evidence-caller-trigger
     statement: >-
@@ -36,6 +48,27 @@ dod_evidence:
         cwd: "."
   - id: caller-regression-tests
     description: Run the caller regression tests with the new trigger expectation.
+    source: manual
+    binds_ac: [AC2]
+    checks:
+      - check_type: test_passes
+        check_value: uv run pytest tests/ci/test_repo_evidence_caller_omn20074.py -q
+        cwd: "."
+  - id: caller-trigger-accepted-20261206t2145z
+    description: >-
+      AC1: the caller triggers on pull_request with the pinned types and dev/main branches, declares only
+      the repo-evidence job with no name, and names no pull_request_target; fails against the base workflow.
+    source: manual
+    binds_ac: [AC1]
+    checks:
+      - check_type: test_passes
+        check_value: >-
+          uv run pytest tests/ci/test_repo_evidence_caller_omn20074.py -q -k 'base_branch or bare_call_with_no_secrets'
+        cwd: "."
+  - id: caller-regression-tests-accepted-20261206t2145z
+    description: >-
+      AC2: the caller regression tests pin the pull_request trigger; they pass on the head and the trigger
+      test fails when the base workflow (f40d2d98) is restored.
     source: manual
     binds_ac: [AC2]
     checks:
