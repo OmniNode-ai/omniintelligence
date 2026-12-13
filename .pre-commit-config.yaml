@@ -336,6 +336,14 @@ repos:
     hooks:
       - id: canonical-file-shape
         args: [--rules, file-shape]
+  # Node-home ratchet (OMN-20702): a new ONEX node directory or onex.nodes entry
+  # point outside omnimarket is refused against the shrink-only
+  # .onex_ratchets/node_home_baseline.txt. BLOCKING, no allowlist, no suppression
+  # comment. CI twin: the Canonical File Shape job, same omnibase_core tag.
+  - repo: https://github.com/OmniNode-ai/omnibase_core
+    rev: dev-20261119101844-59e0293aeaef
+    hooks:
+      - id: check-node-home
   - repo: https://github.com/OmniNode-ai/omnibase_core
     rev: 031148215620031436cba30619bbae67c0bb38ad  # pragma: allowlist secret
     hooks:

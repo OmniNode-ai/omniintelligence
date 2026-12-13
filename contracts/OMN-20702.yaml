@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2025 OmniNode.ai Inc.
+# SPDX-License-Identifier: MIT
+---
+schema_version: "1.0.0"
+ticket_id: "OMN-20702"
+title: "omniintelligence refuses a new ONEX node outside omnimarket, against a shrink-only baseline of
+  today's nodes"
+summary: >-
+  The node-home gate lives in omnibase_core as the check-node-home hook. This change turns it on in omniintelligence:
+  a baseline of the 76 node directories that exist here today, the check-node-home pre-commit hook, and
+  CI steps in the Canonical File Shape job that plant a node directory and fail unless the check refuses
+  it, then run the check against the pull request or merge-group base and fail closed when no base resolves.
+is_seam_ticket: false
+interface_change: false
+interfaces_touched: []
+delivers: [AC4]
+requirements:
+  - id: "req-omn20702-omniintelligence-node-home"
+    statement: >-
+      omniintelligence runs the node-home check in pre-commit and in CI, and a node directory absent from
+      .onex_ratchets/node_home_baseline.txt is refused by both.
+    acceptance:
+      - id: "AC4"
+        statement: >-
+          AC4 (omniintelligence): the pre-commit hook and the CI step run the check at one omnibase_core
+          tag, the baseline lists only existing node directories and every node directory in the tree,
+          and the CI step plants a node directory that the check must refuse -- falsifier: python -m pytest
+          tests/ci/test_node_home_activation_omn20702.py fails.
+evidence_requirements:
+  - kind: "tests"
+    description: "The node-home activation tests pass."
+    command: "uv run --no-project --with pytest --with pyyaml pytest tests/ci/test_node_home_activation_omn20702.py
+      -q -p no:cacheprovider -o addopts="
+emergency_bypass:
+  enabled: false
+  justification: ""
+  follow_up_ticket_id: ""
+dod_evidence:
+  - id: "dod-omn20702-omniintelligence-ac4"
+    description: "The node-home activation tests pass: baseline matches the tree, hook and CI pin agree,
+      CI plants a node."
+    source: "manual"
+    binds_ac: ["AC4"]
+    checks:
+      - check_type: "test_passes"
+        check_value: "uv run --no-project --with pytest --with pyyaml pytest tests/ci/test_node_home_activation_omn20702.py
+          -q -p no:cacheprovider -o addopts="
