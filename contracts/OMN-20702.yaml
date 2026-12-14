@@ -13,7 +13,6 @@ summary: >-
 is_seam_ticket: false
 interface_change: false
 interfaces_touched: []
-delivers: [AC4]
 requirements:
   - id: "req-omn20702-omniintelligence-node-home"
     statement: >-
