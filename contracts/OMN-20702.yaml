@@ -13,6 +13,7 @@ summary: >-
 is_seam_ticket: false
 interface_change: false
 interfaces_touched: []
+delivers: [AC4]
 requirements:
   - id: "req-omn20702-omniintelligence-node-home"
     statement: >-
@@ -44,3 +45,11 @@ dod_evidence:
       - check_type: "test_passes"
         check_value: "uv run --no-project --with pytest --with pyyaml pytest tests/ci/test_node_home_activation_omn20702.py
           -q -p no:cacheprovider -o addopts="
+  - id: "dod-omn20702-omniintelligence-delivers-locked-core"
+    description: "contract-validation accepts the contract's delivers key at the locked omnibase_core."
+    source: "manual"
+    binds_ac: ["AC4"]
+    checks:
+      - check_type: "test_passes"
+        check_value: "uv run pytest tests/ci/test_contract_delivers_locked_core_omn26918.py -q -p no:cacheprovider
+          -o addopts="
