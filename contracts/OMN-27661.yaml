@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2025 OmniNode.ai Inc.
+# SPDX-License-Identifier: MIT
+---
+schema_version: "1.0.0"
+ticket_id: OMN-27661
+title: The omnibase_compat repository is retired into omnibase_core and no default branch of a registry
+  repository names it
+summary: >-
+  omniintelligence's lockfile no longer carries omnibase-compat. The package was required by omnibase-infra
+  and omnimarket; relocking both to releases that no longer depend on it removes it.
+is_seam_ticket: false
+interface_change: false
+interfaces_touched: []
+delivers: [AC1]
+requirements:
+  - id: req-omn27661-lock-without-compat
+    statement: uv.lock names no omnibase-compat package and no package requires it.
+    acceptance:
+      - id: AC1
+        statement: >-
+          AC1: every use of omnibase_compat moves to omnibase_core with a test written first that is red
+          at the merge base -- falsifier: uv run pytest on the new import test at the merge base passes
+evidence_requirements:
+  - kind: manual
+    description: The new lock test fails against the merge-base uv.lock and passes against the relocked
+      one.
+emergency_bypass:
+  enabled: false
+  justification: ''
+  follow_up_ticket_id: ''
+dod_evidence:
+  - id: dod-omn27661-ac1-lock-test
+    description: The lock test file is new in this change and fails against the merge-base uv.lock, which
+      names omnibase-compat.
+    source: manual
+    binds_ac: [AC1]
+    checks:
+      - check_type: command
+        check_value: >-
+          test -f tests/unit/test_no_omnibase_compat_in_lock_omn27661.py && ! grep -q 'name = "omnibase-compat"'
+          uv.lock
+        cwd: .
