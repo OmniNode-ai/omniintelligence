@@ -1,0 +1,39 @@
+---
+schema_version: "1.0.0"
+ticket_id: OMN-27992
+title: Release workflows publish to PyPI through trusted publishing, no token (omniintelligence)
+summary: >-
+  The omniintelligence release job gets job-level id-token write and its PyPI publish step uses trusted
+  publishing with no token argument and no token secret reference.
+is_seam_ticket: false
+interface_change: false
+interfaces_touched: []
+delivers: [AC1]
+requirements:
+  - id: req-omn27992-omniintelligence-oidc
+    statement: omniintelligence release.yml publishes to PyPI through trusted publishing.
+    acceptance:
+      - id: AC1
+        statement: >-
+          AC1: omniintelligence `.github/workflows/release.yml` on its default branch has a release-job
+          `permissions` block with `id-token: write`, and its `uv publish` step carries no token argument
+          and no reference to the PyPI token secret -- falsifier: `git -C "$OMNI_HOME/omniintelligence"
+          show origin/dev:.github/workflows/release.yml | grep -cE 'id-token: write|PYPI_TOKEN'` reads
+          one match for `id-token: write` and none for `PYPI_TOKEN`
+evidence_requirements:
+  - kind: manual
+    description: The release workflow holds id-token write and no PyPI token reference.
+emergency_bypass:
+  enabled: false
+  justification: ''
+  follow_up_ticket_id: ''
+dod_evidence:
+  - id: dod-omn27992-ac1-release-oidc
+    description: release.yml has id-token write on the release job and no PYPI_TOKEN reference.
+    source: manual
+    binds_ac: [AC1]
+    checks:
+      - check_type: command
+        check_value: >-
+          grep -Fq 'id-token: write' .github/workflows/release.yml && ! grep -q 'PYPI_TOKEN' .github/workflows/release.yml
+        cwd: .
