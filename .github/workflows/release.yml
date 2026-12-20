@@ -21,6 +21,9 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
     outputs:
       version: ${{ steps.tag.outputs.tag }}
     steps:
@@ -93,10 +96,9 @@ jobs:
         run: python3 scripts/ci/verify_pypi_pin_resolvability.py dist/
 
       - name: Publish to PyPI
+        # Publishing uses PyPI trusted publishing (GitHub OIDC); no token is passed.
         run: |
-          uv publish --token "$UV_PUBLISH_TOKEN" dist/*.whl dist/*.tar.gz
-        env:
-          UV_PUBLISH_TOKEN: ${{ secrets.PYPI_TOKEN }}
+          uv publish --trusted-publishing always dist/*.whl dist/*.tar.gz
 
       - name: Generate checksums
         run: sha256sum dist/*.whl dist/*.tar.gz > dist/SHA256SUMS.txt
