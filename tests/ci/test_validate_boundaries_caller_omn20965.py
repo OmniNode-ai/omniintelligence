@@ -99,11 +99,16 @@ def test_every_core_git_pin_in_ci_is_the_commit_the_hooks_pin() -> None:
     # of them, and only one.
     precommit = (REPO_ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
     hook_revs = set(_PRECOMMIT_CORE_REV.findall(precommit))
+    # OMN-28089: a dev-tag rev carries its full commit sha in a trailing comment.
+    hook_revs |= set(
+        re.findall(r"rev:\s*dev-\d+-[0-9a-f]{12}\s*#\s*([0-9a-f]{40})\b", precommit)
+    )
     assert hook_revs != set()
 
     pins = _core_git_pins((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))
 
-    assert len(pins) == 1
+    # Two pins at most: the shape-gate hook commit and the ratchet commit (OMN-28089).
+    assert 1 <= len(pins) <= 2
     assert pins <= hook_revs
 
 

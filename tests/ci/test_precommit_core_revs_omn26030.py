@@ -14,6 +14,8 @@ pytestmark = pytest.mark.unit
 ROOT = Path(__file__).resolve().parents[2]
 CORE_REPO = "https://github.com/OmniNode-ai/omnibase_core"
 NEW_TAG = "dev-20261119101844-59e0293aeaef"
+# OMN-28089: the hard-coded parameter ratchet hook reads the core revision that carries families O and B.
+RATCHET_TAG = "dev-20261221092308-c0b38edbe005"
 OLD_TAG_PREFIXES = ("dev-20261029", "dev-20261103", "dev-20261111")
 
 
@@ -30,7 +32,7 @@ def test_no_core_hook_rev_reads_an_old_dev_tag() -> None:
 def test_dev_tag_revs_read_the_newest_tag() -> None:
     dev_revs = [rev for rev in _core_revs() if rev.startswith("dev-")]
     assert dev_revs
-    assert set(dev_revs) == {NEW_TAG}
+    assert set(dev_revs) == {NEW_TAG, RATCHET_TAG}
 
 
 def test_ci_canonical_file_shape_pin_matches_the_hook_rev() -> None:
