@@ -948,6 +948,67 @@ jobs:
             --full
 
   # ============================================================================
+  # Hard-coded parameter ratchet (OMN-28089, epic OMN-28030)
+  # ============================================================================
+  # Families O and B of check-hardcoded-model-config-compute at the omnibase_core commit that the
+  # pre-commit hook and .github/workflows/hardcoded-model-config.yml pin (tests/ci/
+  # test_hardcoded_param_ratchet_omn28030.py holds the three equal). The baseline only shrinks; a
+  # planted literal must be refused. Aggregated by Quality Gate, so it is a required context.
+  hardcoded-param-ratchet:
+    name: Hard-coded Parameter Ratchet
+    # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
+    # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CORE_PIN: "omnibase-core @ git+${{ github.server_url }}/${{ github.repository_owner }}/omnibase_core@c0b38edbe005433ded0e31522e18d9cb3d87f278"
+      GUARD: omnibase_core.validation.hardcoded_model_config.runtime_hardcoded_model_config
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Whole-tree ratchet against the committed baseline
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          args=(--all --baseline config/hardcoded_model_config_baseline.yaml)
+          if [ "${EVENT_NAME}" = "pull_request" ] && [ -n "${PR_BASE_SHA}" ]; then
+            args+=(--base "${PR_BASE_SHA}")
+          fi
+          uv run --no-project --with "$CORE_PIN" python -m "$GUARD" "${args[@]}"
+
+      # A literal timeout, retry count and limit in code is refused whatever the baseline holds, and a
+      # read of the contract is accepted. Spelled in pieces so this file is not itself a finding.
+      - name: Negative control, a planted literal is refused and a contract read is accepted
+        run: |
+          set -u
+          guard() {
+            uv run --no-project --with "$CORE_PIN" python -m "$GUARD" \
+              --baseline config/hardcoded_model_config_baseline.yaml "$@"
+          }
+          planted=src/omniintelligence/zz_negative_control_timeout.py
+          seconds="9""1"
+          attempts="1""7"
+          printf 'PROBE_TIMEOUT_S = %s\nBOOT_ATTEMPTS = %s\nTOTAL_LIMIT = %s\n' \
+            "$seconds" "$attempts" "$seconds" > "$planted"
+          if guard "$planted"; then
+            echo "::error::planted literal timeout was accepted"; exit 1
+          fi
+          echo "planted literal timeout, retry count and limit refused"
+          printf 'PROBE_TIMEOUT_S = declared()["timeout"]\nBOOT_ATTEMPTS = declared()["attempts"]\n' > "$planted"
+          guard "$planted"
+          echo "contract read accepted"
+          rm -f "$planted"
+
+  # ============================================================================
   # Detect Secrets - Baseline security scan (OMN-2227)
   # ============================================================================
   # Uses detect-secrets-hook for proper baseline comparison (handles type+hash equality)
@@ -1094,7 +1155,7 @@ jobs:
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
     runs-on: ubuntu-latest
-    needs: [assert-no-poetry, pre-commit, scope-alignment, ci-workflow-shape, contract-validation, io-audit, cross-repo-validation, migration-freeze, check-handshake, canon-shape-ratchet, detect-secrets, contract-compliance]
+    needs: [assert-no-poetry, pre-commit, scope-alignment, ci-workflow-shape, contract-validation, io-audit, cross-repo-validation, migration-freeze, check-handshake, canon-shape-ratchet, hardcoded-param-ratchet, detect-secrets, contract-compliance]
     if: always()
 
     steps:
@@ -1113,6 +1174,7 @@ jobs:
           migrationfreeze="${{ needs.migration-freeze.result }}"
           handshake="${{ needs.check-handshake.result }}"
           canonshape="${{ needs.canon-shape-ratchet.result }}"
+          paramratchet="${{ needs.hardcoded-param-ratchet.result }}"
           secrets="${{ needs.detect-secrets.result }}"
           contractcompliance="${{ needs.contract-compliance.result }}"
 
@@ -1129,6 +1191,7 @@ jobs:
           echo "| Migration Freeze | $migrationfreeze |" >> $GITHUB_STEP_SUMMARY
           echo "| Architecture Handshake | $handshake |" >> $GITHUB_STEP_SUMMARY
           echo "| Canonical Handler-Shape Ratchet | $canonshape |" >> $GITHUB_STEP_SUMMARY
+          echo "| Hard-coded Parameter Ratchet | $paramratchet |" >> $GITHUB_STEP_SUMMARY
           echo "| Detect Secrets | $secrets |" >> $GITHUB_STEP_SUMMARY
           echo "| Contract Compliance Check | $contractcompliance |" >> $GITHUB_STEP_SUMMARY
 
@@ -1143,6 +1206,11 @@ jobs:
           done
 
           if [[ "$canonshape" != "success" ]]; then
+            FAILED=true
+          fi
+
+          # OMN-28089: the hard-coded parameter ratchet never skips.
+          if [[ "$paramratchet" != "success" ]]; then
             FAILED=true
           fi
 

@@ -47,6 +47,8 @@ class ModelRuntimeTimeouts(BaseModel):
         promotion_interval_s: Promotion scheduler interval default.
         health_shutdown_s: Health server thread join wait at shutdown.
         forecast_max_ci_width: Cost forecast widest confidence interval.
+        dlq_max_retries: Storage router retries before routing to the DLQ (a count).
+        embedding_max_retries: Embedding client retries per request (a count, not seconds).
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid", from_attributes=True)
@@ -68,6 +70,8 @@ class ModelRuntimeTimeouts(BaseModel):
     promotion_interval_s: float = Field(gt=0)
     health_shutdown_s: float = Field(gt=0)
     forecast_max_ci_width: float = Field(gt=0)
+    embedding_max_retries: int = Field(ge=0)
+    dlq_max_retries: int = Field(ge=0)
 
     @classmethod
     def load(cls, path: Path | None = None) -> ModelRuntimeTimeouts:

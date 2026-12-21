@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict
 
+from omniintelligence.models.runtime_timeouts import runtime_timeouts
 from omniintelligence.nodes.node_pattern_assembler_orchestrator.handlers.protocols import (
     ProtocolComputeNode,
 )
@@ -26,4 +27,4 @@ class ModelPatternAssemblyOrchestrateRequest(BaseModel):
     trace_parser_node: ProtocolComputeNode | None = None
     intent_classifier_node: ProtocolComputeNode | None = None
     criteria_matcher_node: ProtocolComputeNode | None = None
-    timeout_seconds: float = 120
+    timeout_seconds: float = runtime_timeouts().pattern_assembly_workflow_s

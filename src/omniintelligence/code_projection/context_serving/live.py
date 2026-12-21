@@ -186,7 +186,7 @@ async def live_code_context_search(
             base_url=configuration.embedding_url,
             embedding_dimension=1024,
             timeout_seconds=runtime_timeouts().embedding_request_s,
-            max_retries=2,
+            max_retries=runtime_timeouts().embedding_max_retries,
             max_concurrency=4,
         ),
         model_name=configuration.embedding_model,

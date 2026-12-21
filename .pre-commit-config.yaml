@@ -263,9 +263,13 @@ repos:
       - id: no-fixed-tmp-atomic-write
         args: [--report-json, /tmp/onex-validation-no-fixed-tmp-atomic-write.json]
   # OMN-19183 plan task A3.x: shrink-only baseline config/hardcoded_model_config_baseline.yaml.
+  # OMN-28089 (operator rulings 2026-12-21T12:03:22Z to 12:11:41Z): the rev is a dev-merge tag that
+  # carries the operational-literal families O (timeouts, retries, chunk sizes, sleeps) and B
+  # (budget, limit, max and cap constants) of OMN-21537. Only a contract default holds such a value;
+  # the settings store overrides it and code reads it.
   # No inline suppression marker; pin must equal core_ref in .github/workflows/hardcoded-model-config.yml.
   - repo: https://github.com/OmniNode-ai/omnibase_core
-    rev: f873d2c30201c05d4be020fa0b281b5edbfb8307  # v0.47.24  # pragma: allowlist secret
+    rev: dev-20261221092308-c0b38edbe005  # c0b38edbe005433ded0e31522e18d9cb3d87f278, OMN-28089
     hooks:
       - id: check-hardcoded-model-config-compute
   # Shape-gate independence (OMN-20298): a shape-gate detector job never waits
