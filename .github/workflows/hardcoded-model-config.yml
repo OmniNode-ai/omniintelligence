@@ -22,4 +22,4 @@ jobs:
   hardcoded-model-config:
     uses: OmniNode-ai/omniclaude/.github/workflows/hardcoded-model-config-reusable.yml@acc1daf137d38246e98d0dad29267f2cbad14f5f
     with:
-      core_ref: f873d2c30201c05d4be020fa0b281b5edbfb8307
+      core_ref: c0b38edbe005433ded0e31522e18d9cb3d87f278  # OMN-28089

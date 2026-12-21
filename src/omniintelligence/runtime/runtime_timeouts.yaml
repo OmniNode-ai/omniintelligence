@@ -63,3 +63,11 @@ health_shutdown_s: 5.0
 # node_intent_cost_forecast_compute: widest confidence interval the forecast reports,
 # scaled by (1 - classification confidence).
 forecast_max_ci_width: 0.8
+
+# code_projection: embedding client retries per request (a count), shared by the live
+# projection and the live context search (OMN-28030).
+embedding_max_retries: 2
+
+# node_storage_router_effect: retries before a failed storage write is routed to the DLQ
+# (a count; OMN-28030).
+dlq_max_retries: 3

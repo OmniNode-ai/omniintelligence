@@ -27,6 +27,7 @@ from uuid import UUID
 
 from omnibase_core.types import JsonType
 
+from omniintelligence.models.runtime_timeouts import runtime_timeouts
 from omniintelligence.nodes.node_storage_router_effect.models import (
     EnumStorageBackend,
     EnumStorageRouteStatus,
@@ -45,7 +46,7 @@ logger = logging.getLogger(__name__)
 # =============================================================================
 
 # Maximum number of retries before routing to DLQ
-MAX_RETRIES = 3
+MAX_RETRIES = runtime_timeouts().dlq_max_retries
 
 # Event type to storage backend mapping
 ROUTING_TABLE: dict[str, EnumStorageBackend] = {

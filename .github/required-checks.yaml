@@ -115,6 +115,13 @@ checks:
     workflow_job_key: shape-gate-independence
     aggregated_by: "CI Summary"
 
+  - name: "Hard-coded Parameter Ratchet (OMN-28089)"
+    workflow_file: ci.yml
+    workflow_job_key: hardcoded-param-ratchet
+    aggregated_by: "Quality Gate"
+    note: "Families O and B of check-hardcoded-model-config-compute, shrink-only baseline, planted-literal
+      negative control"
+
 # ── Explicitly excluded from required checks ──────────────────────────────────
 # These checks run in CI but are NOT configured as required status checks in
 # branch protection. They are either aggregated by a gate or informational only.
