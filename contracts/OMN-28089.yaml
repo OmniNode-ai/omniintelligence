@@ -8,7 +8,7 @@ summary: >-
 is_seam_ticket: false
 interface_change: false
 interfaces_touched: []
-delivers: [AC1]
+delivers: [AC1, AC4]
 requirements:
   - id: req-omn28089-ratchet
     statement: The ratchet is adopted and the first values read from contract defaults.
@@ -17,6 +17,11 @@ requirements:
         statement: >-
           AC1: the pin parity, planted-literal, required-context and moved-value tests pass -- falsifier:
           `pytest tests/ci/test_hardcoded_param_ratchet_omn28030.py` fails
+      - id: AC4
+        statement: >-
+          AC4: the Hardcoded Model Config context is listed as required in .github/required-checks.yaml
+          -- falsifier: `pytest tests/ci/test_hardcoded_param_ratchet_omn28030.py -q -k required_context`
+          fails
 evidence_requirements:
   - kind: manual
     description: The ratchet tests pass.
@@ -32,3 +37,10 @@ dod_evidence:
     checks:
       - check_type: test_passes
         check_value: tests/ci/test_hardcoded_param_ratchet_omn28030.py
+  - id: dod-omn28089-ac4-required-context
+    description: The required-checks manifest lists the Hardcoded Model Config context.
+    source: manual
+    binds_ac: [AC4]
+    checks:
+      - check_type: test_passes
+        check_value: "uv run pytest tests/ci/test_hardcoded_param_ratchet_omn28030.py -q -k required_context"

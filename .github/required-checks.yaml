@@ -47,6 +47,14 @@ gates:
     rationale: >-
       PR title ticket-reference check: the job runs omnimarket node_pr_title_check_compute from pinned
       release 0.4.310 (OMN-21003).
+  - check_name: "hardcoded-model-config / hardcoded-model-config"
+    workflow_file: hardcoded-model-config.yml
+    workflow_job_key: hardcoded-model-config
+    producer_kind: cross_repo
+    rationale: >-
+      The Hardcoded Model Config workflow: the reusable guard with the shrink-only baseline at the pinned
+      omnibase_core commit, on every pull request to dev (OMN-28089). Listing it here does not change
+      branch protection.
 # ── Checks (documentation only -- not used for branch protection) ─────────────
 # These are the individual jobs aggregated by Quality Gate.
 # Listed here for documentation and cross-referencing purposes only.
