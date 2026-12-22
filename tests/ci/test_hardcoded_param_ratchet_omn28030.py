@@ -72,6 +72,26 @@ def test_required_context_the_quality_gate_waits_on_the_job() -> None:
     assert any(g["check_name"] == "Quality Gate" for g in manifest["gates"])
 
 
+def test_required_context_lists_hardcoded_model_config() -> None:
+    workflow = yaml.safe_load(_read(".github/workflows/hardcoded-model-config.yml"))
+    assert workflow["name"] == "Hardcoded Model Config"
+
+    job_key = "hardcoded-model-config"
+    assert job_key in workflow["jobs"]
+    assert "hardcoded-model-config-reusable.yml" in workflow["jobs"][job_key]["uses"]
+
+    expected_check_name = f"{job_key} / {job_key}"
+    manifest = yaml.safe_load(_read(".github/required-checks.yaml"))
+    matching = [
+        gate
+        for gate in manifest["gates"]
+        if gate.get("check_name") == expected_check_name
+    ]
+    assert len(matching) == 1
+    assert matching[0]["workflow_file"] == "hardcoded-model-config.yml"
+    assert matching[0]["workflow_job_key"] == job_key
+
+
 def test_moved_values_read_contract() -> None:
     from omniintelligence.models.runtime_timeouts import runtime_timeouts
     from omniintelligence.nodes.node_pattern_assembler_orchestrator.models.model_pattern_assembly_orchestrate_request import (
