@@ -1,14 +1,15 @@
 ---
 schema_version: "1.0.0"
 ticket_id: "OMN-21047"
-title: "Pattern storage dispatch bridge publishes the declared pattern-stored event and refuses malformed
-  messages"
-summary: "Hand-authored OCC companion for OmniNode-ai/omniintelligence#1062: the pattern-storage dispatch
-  bridge builds its pattern-stored event from ModelPatternStoredEvent on the canonical topic and acknowledges
-  malformed pattern-learned messages without storing or publishing."
+title: "Pattern storage: one pattern-learned event yields one pattern-stored event, and a malformed one
+  yields none, pinned through the runtime entry point"
+summary: "OmniNode-ai/omniintelligence#1062 changed the pattern-storage dispatch bridge. This contract
+  binds AC2 and AC3 of the ticket to tests that drive create_dispatch_callback and the dispatch engine.
+  AC1, the live run on a dev lane, is not delivered here."
 is_seam_ticket: false
 interface_change: false
 interfaces_touched: []
+delivers: [AC2, AC3]
 requirements:
   - id: "req-omn21047-pattern-storage-bridge"
     statement: |-
@@ -16,13 +17,17 @@ requirements:
     acceptance:
       - id: "AC1"
         statement: |-
-          AC1: One valid pattern-learned message driven through create_dispatch_callback and the dispatch engine yields one stored row and one pattern-stored event that validates as ModelPatternStoredEvent with state candidate on onex.evt.omniintelligence.pattern-stored.v1 -- falsifier: tests/unit/runtime/test_pattern_storage_entrypoint.py run at the PR head
+          AC1: one pattern-learned.v1 event for a synthetic pattern published on the lab dev lane bus produces one pattern-stored.v1 event for it and one candidate row in the lane's pattern table -- falsifier: `rpk topic consume onex.evt.omniintelligence.pattern-stored.v1` on the dev lane returns no record carrying the synthetic pattern id, or a read-only SELECT returns no row for it.
       - id: "AC2"
         statement: |-
-          AC2: A malformed message (missing or empty signature, missing signature_hash, pattern_id that is not a UUID, a JSON body that is not an object, non-UTF-8 bytes) writes no row and publishes no pattern-stored event, and is not redelivered -- falsifier: tests/unit/runtime/test_pattern_storage_entrypoint.py run at the PR head
+          AC2: the seam test `tests/unit/runtime/test_pattern_storage_entrypoint.py::TestPatternLearnedYieldsOnePatternStored::test_one_event_one_row_one_stored_event` in omniintelligence passes on origin/dev and fails when the pattern-storage bridge in `src/omniintelligence/runtime/dispatch_handlers.py` drops or misroutes the event -- falsifier: `uv run pytest` on that node id fails at origin/dev, or still passes with the bridge's routing removed.
+      - id: "AC3"
+        statement: |-
+          AC3: a malformed pattern-learned event publishes no pattern-stored.v1 and writes no row, and a test pins it through the entry point the runtime uses -- falsifier: `uv run pytest src/omniintelligence/nodes/node_pattern_storage_effect -q -k malformed` fails.
 evidence_requirements:
   - kind: "tests"
-    description: "The pattern-storage entrypoint tests and the dispatch handler tests pass at the PR head"
+    description: "The pattern-storage entrypoint test for AC2 and the node's malformed cases for AC3 pass
+      at the PR head"
     command: "uv run pytest tests/unit/runtime/test_pattern_storage_entrypoint.py tests/unit/runtime/test_dispatch_handlers.py
       -q -p no:randomly"
 emergency_bypass:
@@ -30,12 +35,22 @@ emergency_bypass:
   justification: ""
   follow_up_ticket_id: ""
 dod_evidence:
-  - id: "dod-OmniNode-ai-omniintelligence-pr-1062-tests"
-    description: "PR #1062 on OmniNode-ai/omniintelligence: run the pattern-storage entrypoint tests and
-      the dispatch handler tests at the product head."
+  - id: "dod-omn21047-ac2-seam-test"
+    description: "One valid pattern-learned message through the runtime entry point stores one row and
+      publishes one pattern-stored event."
     source: "manual"
+    binds_ac: [AC2]
     checks:
       - check_type: "test_passes"
-        check_value: "uv run pytest tests/unit/runtime/test_pattern_storage_entrypoint.py tests/unit/runtime/test_dispatch_handlers.py
+        check_value: "uv run pytest tests/unit/runtime/test_pattern_storage_entrypoint.py::TestPatternLearnedYieldsOnePatternStored::test_one_event_one_row_one_stored_event
           -q -p no:randomly"
-        cwd: "${OMNI_HOME}/omniintelligence"
+        cwd: "."
+  - id: "dod-omn21047-ac3-malformed"
+    description: "The node's own test selection for malformed events runs the entry-point cases: no row,
+      no pattern-stored event."
+    source: "manual"
+    binds_ac: [AC3]
+    checks:
+      - check_type: "test_passes"
+        check_value: "uv run pytest src/omniintelligence/nodes/node_pattern_storage_effect -q -k malformed"
+        cwd: "."
