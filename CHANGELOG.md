@@ -1,3 +1,13 @@
+## v0.25.7 (2026-12-23)
+
+### Release
+- Cut omninode-intelligence from dev at 0.25.7 by the scheduled release train.
+- 1 release-relevant commit(s) merged since v0.25.6.
+- Opened by the release train, which cuts only when the repo's declared lab-evidence premise holds for the exact candidate commit.
+
+### Included Since v0.25.6
+- : drop omnibase-compat from uv.lock (#1239)
+
 ## v0.25.6 (2026-12-22)
 
 ### Release
