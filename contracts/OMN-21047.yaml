@@ -43,6 +43,7 @@ dod_evidence:
     checks:
       - check_type: "test_passes"
         check_value: "uv run pytest tests/unit/runtime/test_pattern_storage_entrypoint.py::TestPatternLearnedYieldsOnePatternStored::test_one_event_one_row_one_stored_event
+          tests/unit/runtime/test_pattern_storage_entrypoint.py::TestSeamFailsWhenBridgeDropsOrMisroutes
           -q -p no:randomly"
         cwd: "."
   - id: "dod-omn21047-ac3-malformed"
