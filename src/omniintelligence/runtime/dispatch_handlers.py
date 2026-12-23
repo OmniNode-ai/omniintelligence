@@ -3687,27 +3687,13 @@ def create_intelligence_dispatch_engine(
         create_code_analysis_dispatch_handler,
     )
 
-    # Wire LLM adapter for semantic analysis (OMN-6967). The adapter lives in
-    # omnibase_infra and is optional — if the import fails the handler falls
-    # back to heuristic-only scoring.
-    _code_analysis_llm_adapter: object | None = None
-    try:
-        from omnibase_infra.adapters.llm.adapter_code_analysis_enrichment import (
-            AdapterCodeAnalysisEnrichment,
-        )
-
-        _code_analysis_llm_adapter = AdapterCodeAnalysisEnrichment()
-    except Exception:
-        logger.warning(
-            "AdapterCodeAnalysisEnrichment unavailable; code-analysis "
-            "will use heuristic-only scoring",
-            exc_info=True,
-        )
-
+    # Semantic analysis runs without an in-process LLM adapter: omnibase_infra
+    # now takes the model from a routing-policy caller, and inference
+    # must go through the canonical routing path, never a model id read from
+    # the environment here. Code-analysis uses heuristic-only scoring.
     code_analysis_handler = create_code_analysis_dispatch_handler(
         kafka_producer=kafka_producer,
-        # Why: Runtime validation intentionally accepts this broader fixture/input shape.
-        llm_adapter=_code_analysis_llm_adapter,  # type: ignore[arg-type]
+        llm_adapter=None,
     )
     _register_dispatcher_adapted(
         engine,

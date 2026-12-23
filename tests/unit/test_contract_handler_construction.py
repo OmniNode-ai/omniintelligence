@@ -40,11 +40,13 @@ from typing import Any
 
 import pytest
 from omnibase_core.models.container.model_onex_container import ModelONEXContainer
+from omnibase_infra.handlers.topic_migration_dependencies import (
+    required_handler_init_params,
+)
 from omnibase_infra.runtime import strip_runtime_entry_points as runtime_strip_policy
 from omnibase_infra.runtime.auto_wiring.discovery import discover_contracts_from_paths
 from omnibase_infra.runtime.auto_wiring.handler_wiring import (
     _import_handler_class,
-    _required_handler_init_params,
     wire_from_manifest,
 )
 from omnibase_infra.runtime.auto_wiring.models import ModelAutoWiringManifest
@@ -276,7 +278,7 @@ async def test_nodes_the_loader_refuses_are_exactly_named_as_without_a_supplier(
             handler_cls = _import_handler_class(
                 entry.handler.module, entry.handler.name
             )
-            if _required_handler_init_params(handler_cls):
+            if required_handler_init_params(handler_cls):
                 needing.add(contract.name)
     assert set(NODES_WITHOUT_A_LIVE_SUPPLIER) <= needing, (
         "named without a supplier but no handler needs one: "
