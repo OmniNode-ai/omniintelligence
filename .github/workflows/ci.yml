@@ -7,6 +7,7 @@ on:
   push:
     branches: [main, dev, 'hotfix/**']
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     branches: [main, dev]
   merge_group:
   workflow_dispatch:
@@ -85,6 +86,7 @@ env:
 jobs:
   # Detect which files changed to conditionally run production code jobs
   changes:
+    if: ${{ !github.event.pull_request.draft }}
     name: Detect Changes
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -121,6 +123,7 @@ jobs:
 
   # Assert no Poetry artifacts - enforces uv-only build toolchain
   assert-no-poetry:
+    if: ${{ !github.event.pull_request.draft }}
     name: Assert No Poetry Artifacts
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -145,6 +148,7 @@ jobs:
 
   # Pre-commit hooks - comprehensive code quality validation
   pre-commit:
+    if: ${{ !github.event.pull_request.draft }}
     name: Pre-commit Hooks
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -273,6 +277,7 @@ jobs:
   # Ensures path filters in CI match file patterns in pre-commit hooks
   # Fast check (~1s) that catches configuration drift before it causes issues
   scope-alignment:
+    if: ${{ !github.event.pull_request.draft }}
     name: Scope Alignment
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -328,6 +333,7 @@ jobs:
   # was skipped, which is the other half of the same defect.
   # ==========================================================================
   ci-workflow-shape:
+    if: ${{ !github.event.pull_request.draft }}
     name: CI Workflow Shape Gate
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -358,6 +364,9 @@ jobs:
       # every superset assertion while asserting nothing.
       - name: Assert the full-suite branch is a superset of the narrowed branch
         run: uv run pytest tests/ci/test_ci_workflow_shape.py -q -p no:cacheprovider
+      - name: Draft pull requests run one quick check only (OMN-26815)
+        run: >-
+          uv run --no-project --with pytest==8.3.3 --with pyyaml==6.0.2 pytest --noconftest -c /dev/null --rootdir=. -p no:cacheprovider tests/ci/test_draft_runs_nothing_omn26815.py -q
 
   # Lint job - ruff check and format validation
   # Scope aligned with pre-commit hooks (tools/, utils/, runtime/ and their tests)
@@ -493,6 +502,7 @@ jobs:
   # the path filter's; the selector already falls back to tests/unit/ when a
   # diff maps to no module, and escalates when it cannot prove that safe.
   detect-changes:
+    if: ${{ !github.event.pull_request.draft }}
     name: Detect Changes
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -673,6 +683,7 @@ jobs:
 
   # Contract validation - validates ONEX contract YAML files
   contract-validation:
+    if: ${{ !github.event.pull_request.draft }}
     name: Contract Validation
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -723,6 +734,7 @@ jobs:
   # Validates compute nodes do not contain forbidden I/O patterns (network, env, file)
   # Runs on all changes to catch purity violations early
   io-audit:
+    if: ${{ !github.event.pull_request.draft }}
     name: I/O Audit
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -780,6 +792,7 @@ jobs:
   # Prevents direct Kafka imports in nodes/ (must use Protocol abstractions)
   # Reference: ARCH-002 "Runtime owns all Kafka plumbing"
   cross-repo-validation:
+    if: ${{ !github.event.pull_request.draft }}
     name: Cross-Repo Validation
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -827,6 +840,7 @@ jobs:
   # Deliberately unconditional: no path-filter gating or `needs: changes` dependency.
   # The freeze must be enforced on every PR regardless of which files changed.
   migration-freeze:
+    if: ${{ !github.event.pull_request.draft }}
     name: Migration Freeze Check
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -850,7 +864,8 @@ jobs:
     runs-on: ubuntu-latest
     # Skip on fork PRs - forks may not have access to cross-repo checkout
     # Runs on: push events, workflow_dispatch, and PRs from the same repo
-    if: github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request'
+    if: >-
+      ${{ !github.event.pull_request.draft && (github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request') }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -903,6 +918,7 @@ jobs:
   # omnibase_core module). CI-only matches the omnimarket/omnibase_infra
   # precedent.
   canon-shape-ratchet:
+    if: ${{ !github.event.pull_request.draft }}
     name: Canonical Handler-Shape Ratchet
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -955,6 +971,7 @@ jobs:
   # test_hardcoded_param_ratchet_omn28030.py holds the three equal). The baseline only shrinks; a
   # planted literal must be refused. Aggregated by Quality Gate, so it is a required context.
   hardcoded-param-ratchet:
+    if: ${{ !github.event.pull_request.draft }}
     name: Hard-coded Parameter Ratchet
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -1013,6 +1030,7 @@ jobs:
   # ============================================================================
   # Uses detect-secrets-hook for proper baseline comparison (handles type+hash equality)
   detect-secrets:
+    if: ${{ !github.event.pull_request.draft }}
     name: Detect Secrets
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -1090,6 +1108,7 @@ jobs:
   # Conditional: only runs if the `onex compliance` command is available.
   # ============================================================================
   compliance:
+    if: ${{ !github.event.pull_request.draft }}
     name: Contract Compliance
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -1156,7 +1175,7 @@ jobs:
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
     runs-on: ubuntu-latest
     needs: [assert-no-poetry, pre-commit, scope-alignment, ci-workflow-shape, contract-validation, io-audit, cross-repo-validation, migration-freeze, check-handshake, canon-shape-ratchet, hardcoded-param-ratchet, detect-secrets, contract-compliance]
-    if: always()
+    if: ${{ !github.event.pull_request.draft && always() }}
 
     steps:
       - name: Evaluate quality checks
@@ -1250,6 +1269,7 @@ jobs:
   # ============================================================================
 
   boundary-parity:
+    if: ${{ !github.event.pull_request.draft }}
     name: Cross-Repo Boundary Parity
     runs-on: ubuntu-latest
     steps:
@@ -1269,7 +1289,8 @@ jobs:
   contract-compliance:
     name: Contract Compliance Check
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.event_name == 'push'
+    if: >-
+      ${{ !github.event.pull_request.draft && (github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.event_name == 'push') }}
     steps:
       - uses: actions/checkout@v7
       # OMN-20074 S6: validate this repository's own contracts with locked omnibase_core.
@@ -1315,6 +1336,7 @@ jobs:
           PY
 
   shape-gate-independence:
+    if: ${{ !github.event.pull_request.draft }}
     name: Shape-Gate Independence (OMN-20298)
     # OMN-20298: refuses any shape-gate detector job that waits on the change-control
     # preflight. Unconditional (no needs, no if); wired into required CI Summary via
@@ -1339,6 +1361,7 @@ jobs:
             python -m omnibase_core.handlers.handler_shape_gate_independence
 
   no-noncanonical-lifecycle-classes:
+    if: ${{ !github.event.pull_request.draft }}
     name: no-noncanonical-lifecycle-classes
     # OMN-14350: non-canonical lifecycle-class ratchet. Unconditional (never skips);
     # wired into required CI Summary via needs: + strict success-only verdict check.
@@ -1374,6 +1397,7 @@ jobs:
   # Unconditional: no `if:`, no `needs:`. The positive-control step plants a
   # bad sample on every run and fails unless the ratchet refuses it.
   canonical-file-shape:
+    if: ${{ !github.event.pull_request.draft }}
     name: Canonical File Shape (OMN-20304)
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -1502,6 +1526,7 @@ jobs:
   # check-public-runner-placement pre-commit hook (rev v0.47.46).
   # Unconditional: no `if:`, no `needs:`; CI Summary requires its success.
   public-runner-placement:
+    if: ${{ !github.event.pull_request.draft }}
     name: Public Runner Placement (OMN-17427)
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -1562,6 +1587,13 @@ jobs:
     if: always()
 
     steps:
+      - name: Refuse a draft
+        id: draft-refusal
+        if: github.event.pull_request.draft
+        run: |
+          echo "::error::This pull request is a draft. Mark it ready for review to run the tests."
+          exit 1
+
       - name: Evaluate all gates
         run: |
           # OMN-14350: strict fail-closed gate on the non-canonical lifecycle-class
@@ -1704,6 +1736,7 @@ jobs:
           fi
 
   ai-slop-check:
+    if: ${{ !github.event.pull_request.draft }}
     name: AI-Slop Pattern Check (strict, PR diff)
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.

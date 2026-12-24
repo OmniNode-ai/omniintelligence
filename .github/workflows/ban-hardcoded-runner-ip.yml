@@ -9,6 +9,7 @@ name: Ban Hardcoded Runner IP
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     branches: [main, dev]
     paths:
       - .github/workflows/**
@@ -22,6 +23,7 @@ concurrency:
 
 jobs:
   ban-hardcoded-runner-ip:
+    if: ${{ !github.event.pull_request.draft }}
     # OMN-17993: pinned to an exact SHA, not @main. omniclaude main lags dev by
     # design (release-synced), so @main still resolves to the pre-widening scanner
     # body that scans workflow files only and exits 0 on a tests-only diff.

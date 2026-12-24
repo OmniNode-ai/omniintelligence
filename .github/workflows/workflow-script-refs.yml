@@ -24,6 +24,7 @@ name: Workflow Script Reference Gate
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   merge_group:
 
 # OMN-19646: cancel only superseded pull request runs.
@@ -37,7 +38,8 @@ permissions:
 
 jobs:
   workflow-script-refs:
-    name: Workflow Script Reference Gate
+    if: ${{ !github.event.pull_request.draft }}
+    name: ${{ github.event.pull_request.draft && 'Workflow Script Reference Gate (draft, not run)' || 'Workflow Script Reference Gate' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

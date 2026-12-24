@@ -14,7 +14,7 @@ name: Main target guard
 
 on:
   pull_request:
-    types: [opened, edited, synchronize]
+    types: [opened, edited, synchronize, ready_for_review, converted_to_draft]
 
 # OMN-19646: cancel only superseded pull request runs.
 concurrency:
@@ -24,7 +24,8 @@ concurrency:
 
 jobs:
   main-target-guard:
-    name: main-target-guard
+    if: ${{ !github.event.pull_request.draft }}
+    name: ${{ github.event.pull_request.draft && 'main-target-guard (draft, not run)' || 'main-target-guard' }}
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
     runs-on: ubuntu-latest
