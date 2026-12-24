@@ -66,13 +66,27 @@ def test_workflow_preserves_context_triggers_and_runner() -> None:
     assert job["timeout-minutes"] == 10
     assert job["permissions"] == {"contents": "read"}
     assert workflow[True] == {
-        "pull_request": {"types": ["opened", "edited", "synchronize", "reopened"]},
+        "pull_request": {
+            "types": [
+                "opened",
+                "edited",
+                "synchronize",
+                "reopened",
+                "ready_for_review",
+                "converted_to_draft",
+            ]
+        },
     }
     assert list(workflow["jobs"]) == ["pr-title"]
 
 
 def test_workflow_runs_an_isolated_pinned_release_node() -> None:
-    steps = _workflow()["jobs"]["pr-title"]["steps"]
+    # OMN-28257: the draft refusal step is judged by the draft rule test.
+    steps = [
+        step
+        for step in _workflow()["jobs"]["pr-title"]["steps"]
+        if step.get("id") != "draft-refusal"
+    ]
     assert len(steps) == 2
     assert re.fullmatch(r"astral-sh/setup-uv@[0-9a-f]{40}", steps[0]["uses"])
     assert not any("actions/checkout" in step.get("uses", "") for step in steps)
