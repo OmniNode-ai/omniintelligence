@@ -7,6 +7,7 @@ on:
   push:
     branches: [main, develop, 'hotfix/**']
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     branches: [main, dev, develop]
   merge_group:
   workflow_dispatch:
@@ -26,6 +27,7 @@ env:
 
 jobs:
   type-union-check:
+    if: ${{ !github.event.pull_request.draft }}
     name: PEP 604 Type Union Check (UP007)
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -51,6 +53,7 @@ jobs:
         run: uv run ruff check src/ --select UP007,UP006
 
   ci-naming-convention:
+    if: ${{ !github.event.pull_request.draft }}
     name: CI Naming Convention
     runs-on: ubuntu-latest
     steps:
@@ -77,6 +80,7 @@ jobs:
           echo "CI naming convention: PASS"
 
   handler-contract-compliance:
+    if: ${{ !github.event.pull_request.draft }}
     name: Handler Contract Compliance
     runs-on: ubuntu-latest
     steps:

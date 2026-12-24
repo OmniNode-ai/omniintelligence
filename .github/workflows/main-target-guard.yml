@@ -14,7 +14,7 @@ name: Main target guard
 
 on:
   pull_request:
-    types: [opened, edited, synchronize]
+    types: [opened, edited, synchronize, ready_for_review, converted_to_draft]
 
 # OMN-19646: cancel only superseded pull request runs.
 concurrency:
@@ -31,6 +31,12 @@ jobs:
     timeout-minutes: 5
 
     steps:
+      - name: Refuse a draft
+        id: draft-refusal
+        if: github.event.pull_request.draft
+        run: |
+          echo "::error::This pull request is a draft. Mark it ready for review to run the tests."
+          exit 1
       - name: Check PR target branch
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}

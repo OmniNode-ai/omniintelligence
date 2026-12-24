@@ -24,6 +24,7 @@ name: Workflow Script Reference Gate
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   merge_group:
 
 # OMN-19646: cancel only superseded pull request runs.
@@ -40,6 +41,12 @@ jobs:
     name: Workflow Script Reference Gate
     runs-on: ubuntu-latest
     steps:
+      - name: Refuse a draft
+        id: draft-refusal
+        if: github.event.pull_request.draft
+        run: |
+          echo "::error::This pull request is a draft. Mark it ready for review to run the tests."
+          exit 1
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -1,0 +1,32 @@
+---
+schema_version: "1.0.0"
+ticket_id: OMN-28257
+title: A draft pull request of omniintelligence runs one quick check and nothing else
+summary: >-
+  Every job of every pull request workflow is skipped on a draft, one check fails with "mark it ready",
+  and marking the pull request ready runs the full set once. A test refuses a new pull request workflow
+  without the rule.
+is_seam_ticket: false
+interface_change: false
+interfaces_touched: []
+delivers:
+  - AC2
+requirements:
+  - id: req-omn28257-draft-runs-nothing
+    statement: "A draft pull request of omniintelligence runs one failing check and no other job."
+    acceptance:
+      - id: AC2
+        statement: "a draft pull request of omniintelligence runs one failing check and no other job --
+          falsifier: uv run pytest tests/ci/test_draft_runs_nothing_omn26815.py -q fails at the merge
+          base and passes on the change"
+dod_evidence:
+  - id: dod-omn28257-draft-runs-nothing
+    description: "The draft rule test passes at the head and fails at the merge base."
+    source: manual
+    binds_ac:
+      - AC2
+    checks:
+      - check_type: test_passes
+        check_value: uv run --no-project --with pytest==8.3.3 --with pyyaml==6.0.2 pytest --noconftest
+          -c /dev/null --rootdir=. -p no:cacheprovider tests/ci/test_draft_runs_nothing_omn26815.py -q
+        cwd: ${OMNI_HOME}/omniintelligence

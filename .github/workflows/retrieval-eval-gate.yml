@@ -25,6 +25,7 @@ name: Retrieval Eval Gate
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     branches: [main, dev]
     paths:
       # A Qdrant, Pydantic or pytest bump can change harness behaviour
@@ -53,6 +54,7 @@ env:
 
 jobs:
   retrieval-eval:
+    if: ${{ !github.event.pull_request.draft }}
     name: Retrieval Eval Gate
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.

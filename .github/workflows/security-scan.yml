@@ -11,6 +11,7 @@ on:
   push:
     branches: [main, 'hotfix/**']
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     branches: [main, dev]
   schedule:
     # Run weekly on Monday at 06:00 UTC

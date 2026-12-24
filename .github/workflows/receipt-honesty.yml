@@ -24,7 +24,7 @@ on:
     # OMN-19512: ready_for_review re-runs this on the draft flip, so a draft-era
     # change-control red (the companion is declined while the PR is a draft)
     # does not outlive its cause. reopened is GitHub's default, kept explicit.
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     branches: [main, dev]
   merge_group:
 
@@ -39,6 +39,12 @@ jobs:
   receipt-honesty:
     runs-on: ubuntu-latest
     steps:
+      - name: Refuse a draft
+        id: draft-refusal
+        if: github.event.pull_request.draft
+        run: |
+          echo "::error::This pull request is a draft. Mark it ready for review to run the tests."
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0

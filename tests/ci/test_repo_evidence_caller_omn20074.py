@@ -62,6 +62,7 @@ def test_caller_runs_on_pull_request_for_dev_and_main_base_branches() -> None:
                 "reopened",
                 "edited",
                 "ready_for_review",
+                "converted_to_draft",
             ],
             "branches": ["dev", "main"],
         }
