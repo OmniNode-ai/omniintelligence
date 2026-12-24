@@ -16,7 +16,6 @@ concurrency:
 
 jobs:
   pr-title:
-    if: ${{ !github.event.pull_request.draft }}
     # OMN-21003: the decision moved out of the change-control repository's
     # pr-title-check-reusable.yml into omnimarket's node_pr_title_check_compute,
     # run here from a pinned omnimarket release. The job keeps the id `pr-title`
@@ -24,7 +23,7 @@ jobs:
     # `pr-title / check-title` does not move. The node prints the same lines and
     # exits 0 (admit) or 1 (refuse) as the old bash step; 2 is a malformed request.
     # No checkout: the decision reads only the event's title and author.
-    name: ${{ github.event.pull_request.draft && 'pr-title / check-title (draft, not run)' || 'pr-title / check-title' }}
+    name: pr-title / check-title
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
     runs-on: ubuntu-latest
@@ -32,6 +31,12 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Refuse a draft
+        id: draft-refusal
+        if: github.event.pull_request.draft
+        run: |
+          echo "::error::This pull request is a draft. Mark it ready for review to run the tests."
+          exit 1
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
 

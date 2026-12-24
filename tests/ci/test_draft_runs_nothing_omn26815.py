@@ -1,12 +1,14 @@
 # SPDX-FileCopyrightText: 2025 OmniNode.ai Inc.
 # SPDX-License-Identifier: MIT
-"""A draft pull request runs one quick failing check and nothing else (OMN-26815).
+"""A draft pull request runs no test and no required check reads green on it (OMN-26815).
 
 Ruling 2026-12-23T22:47:09Z: "You need to make sure that is the policy on all
 repositories." This one file is the rule and its ratchet: a new workflow or job
 that would run on a draft fails here.
 
-* One job refuses a draft. Its first step is::
+* A job that produces a required context may not be skipped: GitHub counts a
+  skipped required check as passed, and the required-check skip guard refuses a
+  job-level condition on it. It runs on a draft and its first step fails at once::
 
       - name: Refuse a draft
         id: draft-refusal
@@ -23,10 +25,8 @@ that would run on a draft fails here.
   already has) or because it needs a job that is. A skipped job takes no runner.
   A ``push``, ``merge_group`` or scheduled run has no pull request, so the
   condition is true there.
-* GitHub counts a skipped required check as passed, so a job that carries a
-  required name takes another name on a draft (``draft_name``). A
-  reusable-workflow caller needs none: skipped, it never reports its
-  ``caller / job`` context.
+* ``STILL_RUNS_ON_A_DRAFT`` names the required contexts that are calls to another
+  repository's reusable workflow and so cannot refuse yet.
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ REFUSAL_STEP_IF = "github.event.pull_request.draft"
 PULL_REQUEST_EVENTS = ("pull_request", "pull_request_target")
 DEFAULT_TYPES = ("opened", "synchronize", "reopened")
 NEEDED_TYPES = ("ready_for_review", "converted_to_draft")
-# The required contexts of this repository (read 2026-12-24).
+# The required contexts of dev (read 2026-12-24) and of .github/required-checks.yaml.
 REQUIRED_CHECK_NAMES = frozenset(
     {
         "CI Summary",
@@ -69,6 +69,20 @@ REQUIRED_CHECK_NAMES = frozenset(
         "pr-title / check-title",
         "pypi-pin-resolvability",
         "receipt-honesty",
+    }
+)
+
+# Required contexts that are calls to another repository's reusable workflow: they
+# have no step of their own, and the required-check skip guard refuses a condition
+# on the call, so they still run on a draft. The list only shrinks.
+STILL_RUNS_ON_A_DRAFT: frozenset[str] = frozenset(
+    {
+        "CodeQL",
+        "call-reject-skip-token",
+        "imperative-contract-guard",
+        "kb-doc-gate",
+        "public-repo-hygiene",
+        "repo-evidence",
     }
 )
 
@@ -174,7 +188,8 @@ def _skipped_on_a_draft(job_id: str, jobs: dict[str, Job]) -> bool:
     if DRAFT_CONDITION in _conjuncts(job.condition):
         return True
     return not _RUNS_PAST_A_SKIP.search(job.condition) and any(
-        _skipped_on_a_draft(needed, jobs) for needed in job.needs
+        (needed in jobs and jobs[needed].refuses) or _skipped_on_a_draft(needed, jobs)
+        for needed in job.needs
     )
 
 
@@ -217,6 +232,12 @@ def _compose(path: Path) -> yaml.Node | None:
     return yaml.compose(path.read_text(encoding="utf-8"), Loader=yaml.SafeLoader)
 
 
+def _later_conditions(job: Job) -> list[str]:
+    steps = job.fields.get("steps", (None, None))[1]
+    later = steps.value[1:] if isinstance(steps, yaml.SequenceNode) else []
+    return [_text_of(_pairs(step), "if") for step in later]
+
+
 def check(root: Path, required: frozenset[str] = REQUIRED_CHECK_NAMES) -> list[str]:
     findings: list[str] = []
     refusing = 0
@@ -235,31 +256,27 @@ def check(root: Path, required: frozenset[str] = REQUIRED_CHECK_NAMES) -> list[s
             ]
         for job_id, job in jobs.items():
             where = f"{path.name}: job {job_id}"
+            if "uses" in job.fields and job.name in STILL_RUNS_ON_A_DRAFT:
+                continue
+            if job.name in required and "uses" not in job.fields and not job.refuses:
+                findings.append(
+                    f"{where}: required job '{job.name}' must run on a draft and refuse "
+                    "it at its first step; a skipped required check counts as passed"
+                )
+                continue
             if job.refuses:
+                findings += [
+                    f"{where}: step {index} runs after the refusal on a draft"
+                    for index, text in enumerate(_later_conditions(job), start=2)
+                    if _RUNS_PAST_A_SKIP.search(text) and DRAFT_CONDITION not in text
+                ]
                 if job.needs and "always()" not in job.condition:
                     findings.append(f"{where} refuses drafts but can itself be skipped")
                 continue
             if not _skipped_on_a_draft(job_id, jobs):
                 findings.append(f"{where} runs on a draft")
-            if job.name not in required or "uses" in job.fields:
-                continue
-            if _text_of(job.fields, "name") != draft_name(job.name):
-                findings.append(
-                    f"{where}: a skipped draft run would report the required name "
-                    f"'{job.name}', which GitHub counts as passed"
-                )
-            others = [t for t in _conjuncts(job.condition) if t != DRAFT_CONDITION]
-            if others not in ([], [""], ["always()"]) or (
-                job.needs and "always()" not in others
-            ):
-                findings.append(
-                    f"{where}: required job '{job.name}' can be skipped for a reason "
-                    "other than a draft"
-                )
-    if refusing != 1:
-        findings.append(
-            f"exactly one job must hold the {REFUSAL_STEP_ID} step; found {refusing}"
-        )
+    if not refusing:
+        findings.append(f"no job holds the {REFUSAL_STEP_ID} step")
     return findings
 
 
@@ -345,23 +362,16 @@ def test_a_draft_condition_that_does_not_hold_the_job_is_refused(
     assert check(_repo(tmp_path, new=body)) == ["new.yml: job lint runs on a draft"]
 
 
-def test_a_required_check_never_reports_its_own_name_from_a_draft(
-    tmp_path: Path,
-) -> None:
+def test_a_required_job_runs_on_a_draft_and_refuses_it(tmp_path: Path) -> None:
     body = (
         "on:\n  pull_request:\n"
         "    types: [opened, ready_for_review, converted_to_draft]\n"
         f"jobs:\n  crlf-gate:\n    name: CRLF Gate\n"
         f"    if: ${{{{ {DRAFT_CONDITION} }}}}\n    runs-on: fleet\n"
     )
-    root = _repo(tmp_path, new=body)
-    required = frozenset({"CRLF Gate"})
-    assert "a skipped draft run would report the required name" in "\n".join(
-        check(root, required)
-    )
-    named = body.replace("name: CRLF Gate", f"name: {draft_name('CRLF Gate')}")
-    (root / ".github/workflows/new.yml").write_text(named, encoding="utf-8")
-    assert check(root, required) == []
+    findings = check(_repo(tmp_path, new=body), frozenset({"CRLF Gate"}))
+    assert len(findings) == 1
+    assert "must run on a draft and refuse it" in findings[0]
 
 
 def test_the_ready_name_of_a_draft_named_job_is_the_registered_context() -> None:
@@ -376,6 +386,4 @@ def test_the_ready_name_of_a_draft_named_job_is_the_registered_context() -> None
 def test_a_repository_without_a_refusing_job_is_refused(tmp_path: Path) -> None:
     directory = tmp_path / ".github" / "workflows"
     directory.mkdir(parents=True)
-    assert check(tmp_path) == [
-        "exactly one job must hold the draft-refusal step; found 0"
-    ]
+    assert check(tmp_path) == ["no job holds the draft-refusal step"]

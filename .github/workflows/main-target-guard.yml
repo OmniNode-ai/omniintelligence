@@ -24,14 +24,19 @@ concurrency:
 
 jobs:
   main-target-guard:
-    if: ${{ !github.event.pull_request.draft }}
-    name: ${{ github.event.pull_request.draft && 'main-target-guard (draft, not run)' || 'main-target-guard' }}
+    name: main-target-guard
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     steps:
+      - name: Refuse a draft
+        id: draft-refusal
+        if: github.event.pull_request.draft
+        run: |
+          echo "::error::This pull request is a draft. Mark it ready for review to run the tests."
+          exit 1
       - name: Check PR target branch
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}

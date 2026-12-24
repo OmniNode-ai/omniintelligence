@@ -19,12 +19,17 @@ concurrency:
 
 jobs:
   check-handshake:
-    if: ${{ !github.event.pull_request.draft }}
-    name: ${{ github.event.pull_request.draft && 'Check architecture handshake (draft, not run)' || 'Check architecture handshake' }}
+    name: Check architecture handshake
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     steps:
+      - name: Refuse a draft
+        id: draft-refusal
+        if: github.event.pull_request.draft
+        run: |
+          echo "::error::This pull request is a draft. Mark it ready for review to run the tests."
+          exit 1
       - name: Checkout repo
         uses: actions/checkout@v7
 

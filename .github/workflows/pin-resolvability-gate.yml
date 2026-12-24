@@ -49,13 +49,18 @@ permissions:
 
 jobs:
   pin-resolvability:
-    if: ${{ !github.event.pull_request.draft }}
-    name: ${{ github.event.pull_request.draft && 'pypi-pin-resolvability (draft, not run)' || 'pypi-pin-resolvability' }}
+    name: pypi-pin-resolvability
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Refuse a draft
+        id: draft-refusal
+        if: github.event.pull_request.draft
+        run: |
+          echo "::error::This pull request is a draft. Mark it ready for review to run the tests."
+          exit 1
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

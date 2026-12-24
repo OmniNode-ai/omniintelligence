@@ -86,7 +86,6 @@ env:
 jobs:
   # Detect which files changed to conditionally run production code jobs
   changes:
-    if: ${{ !github.event.pull_request.draft }}
     name: Detect Changes
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -102,6 +101,12 @@ jobs:
       # issues in expression contexts. This naming is correct per GitHub docs.
       production_code: ${{ steps.filter.outputs.production_code }}
     steps:
+      - name: Refuse a draft
+        id: draft-refusal
+        if: github.event.pull_request.draft
+        run: |
+          echo "::error::This pull request is a draft. Mark it ready for review to run the tests."
+          exit 1
       - name: Checkout code
         uses: actions/checkout@v7
 
@@ -148,7 +153,6 @@ jobs:
 
   # Pre-commit hooks - comprehensive code quality validation
   pre-commit:
-    if: ${{ !github.event.pull_request.draft }}
     name: Pre-commit Hooks
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -156,6 +160,12 @@ jobs:
     timeout-minutes: 20
 
     steps:
+      - name: Refuse a draft
+        id: draft-refusal
+        if: github.event.pull_request.draft
+        run: |
+          echo "::error::This pull request is a draft. Mark it ready for review to run the tests."
+          exit 1
       - name: Checkout code
         uses: actions/checkout@v7
 
@@ -502,7 +512,6 @@ jobs:
   # the path filter's; the selector already falls back to tests/unit/ when a
   # diff maps to no module, and escalates when it cannot prove that safe.
   detect-changes:
-    if: ${{ !github.event.pull_request.draft }}
     name: Detect Changes
     # OMN-17427: this repository is public, so its CI runs on GitHub-hosted runners only
     # (RULING 2026-10-16T07:07:09Z); check-public-runner-placement refuses any runs-on that is not a literal hosted label.
@@ -515,6 +524,12 @@ jobs:
       selected_paths: ${{ steps.detect.outputs.selected_paths }}
 
     steps:
+      - name: Refuse a draft
+        id: draft-refusal
+        if: github.event.pull_request.draft
+        run: |
+          echo "::error::This pull request is a draft. Mark it ready for review to run the tests."
+          exit 1
       - name: Checkout code
         uses: actions/checkout@v7
         with:
@@ -1526,7 +1541,6 @@ jobs:
   # check-public-runner-placement pre-commit hook (rev v0.47.46).
   # Unconditional: no `if:`, no `needs:`; CI Summary requires its success.
   public-runner-placement:
-    if: ${{ !github.event.pull_request.draft }}
     name: Public Runner Placement (OMN-17427)
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -1534,6 +1548,12 @@ jobs:
       # The published release whose tag v0.47.46 is the pre-commit hook's rev.
       RUNNER_PLACEMENT_CORE: "omnibase-core==0.47.46"
     steps:
+      - name: Refuse a draft
+        id: draft-refusal
+        if: github.event.pull_request.draft
+        run: |
+          echo "::error::This pull request is a draft. Mark it ready for review to run the tests."
+          exit 1
       - name: Checkout code
         uses: actions/checkout@v7
         with:
@@ -1593,7 +1613,6 @@ jobs:
         run: |
           echo "::error::This pull request is a draft. Mark it ready for review to run the tests."
           exit 1
-
       - name: Evaluate all gates
         run: |
           # OMN-14350: strict fail-closed gate on the non-canonical lifecycle-class

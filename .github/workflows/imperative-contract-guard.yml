@@ -18,7 +18,6 @@ permissions:
 
 jobs:
   imperative-contract-guard:
-    if: ${{ !github.event.pull_request.draft }}
     # self-gating-ok: central guard is intentionally shared across repos; caller PRs do not modify the referenced workflow.
     # OMN-21005: caller-owned historical allowlist; core enforces shrink-only changes.
     uses: OmniNode-ai/omnibase_core/.github/workflows/imperative-contract-guard.yml@031148215620031436cba30619bbae67c0bb38ad
