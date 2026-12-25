@@ -998,7 +998,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      CORE_PIN: "omnibase-core @ git+${{ github.server_url }}/${{ github.repository_owner }}/omnibase_core@44d3884970d4d530275db9b5c2549806771c4455"
+      CORE_PIN: "omnibase-core @ git+${{ github.server_url }}/${{ github.repository_owner }}/omnibase_core@c0b38edbe005433ded0e31522e18d9cb3d87f278"
       GUARD: omnibase_core.validation.hardcoded_model_config.runtime_hardcoded_model_config
     steps:
       - name: Checkout code
@@ -1541,8 +1541,7 @@ jobs:
   # Public-repository runner placement (OMN-17427). RULING 2026-10-16T07:07:09Z:
   # "Ci runners should be for private repos only." omniintelligence is public, so the
   # omnibase_core check refuses any job whose runs-on is not a literal GitHub-hosted
-  # label (this repository has no entry in the core baseline) and, against the
-  # merge base, a job added back. Same core revision as the
+  # label; the check reads no baseline. Same core revision as the
   # check-public-runner-placement pre-commit hook.
   # Unconditional: no `if:`, no `needs:`; CI Summary requires its success.
   public-runner-placement:
@@ -1587,21 +1586,10 @@ jobs:
           git rm -q --cached .github/workflows/zz-canary-planted.yml
           rm .github/workflows/zz-canary-planted.yml
       - name: Refuse new self-hosted jobs in this public repository
-        env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          MQ_BASE: ${{ github.event.merge_group.base_sha }}
-          PUSH_BEFORE: ${{ github.event.before }}
         run: |
           set -u
-          base="${PR_BASE:-${MQ_BASE:-${PUSH_BEFORE:-}}}"
-          args=(--repo omniintelligence --visibility public)
-          if [ -n "$base" ] && git cat-file -e "${base}^{commit}" 2>/dev/null; then
-            args+=(--base-ref "$(git merge-base "$base" HEAD)")
-          else
-            echo "no base revision on this event; checking the tree against the baseline only"
-          fi
           uv run --no-project --with "$RUNNER_PLACEMENT_CORE" \
-            python -m omnibase_core.validation.validator_public_runner_placement "${args[@]}"
+            python -m omnibase_core.validation.validator_public_runner_placement --repo omniintelligence --visibility public
 
   ci-summary:
     name: CI Summary

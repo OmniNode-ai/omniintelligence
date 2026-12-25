@@ -6,9 +6,11 @@ title: "omniintelligence's pre-commit omnibase_core hook revs read the newest de
 summary: >
   Every omnibase_core hook rev in .pre-commit-config.yaml, the workflow refs and tests that name the same
   revision, and the locked omnibase-core move to dev-20261225020728-44d3884970d4 (0.47.99 in uv.lock).
-  The later tags carry core OMN-27106, which refuses 72 clock reads in compute and reducer nodes of this
-  repository, so they are not tags this repository's hooks pass against. Operator RULING 2026-11-19T13:04:50Z
-  (kind decision) amends RULING 2026-11-09T21:54:25Z.
+  One exception: the hard-coded-config guard (hook, ratchet job and reusable workflow) stays on dev-20261221092308-c0b38edbe005,
+  because the newer revision reports 374 findings in code this change does not touch. The later tags carry
+  core OMN-27106, which refuses 72 clock reads in compute and reducer nodes of this repository, so they
+  are not tags this repository's hooks pass against. Operator RULING 2026-11-19T13:04:50Z (kind decision)
+  amends RULING 2026-11-09T21:54:25Z.
 is_seam_ticket: false
 interface_change: false
 interfaces_touched: []
@@ -52,7 +54,7 @@ emergency_bypass:
 dod_evidence:
   - id: dod-omn26030-ac1-no-old-tag
     description: "No line of .pre-commit-config.yaml reads dev-20261029 (grep -c prints 0). Every omnibase_core
-      hook rev in the file reads one dev-merge tag."
+      hook rev in the file reads one dev-merge tag; the hard-coded-config guard keeps its base tag."
     source: manual
     binds_ac:
       - "AC1"
@@ -61,8 +63,8 @@ dod_evidence:
         check_value: "uv run --frozen pytest tests/ci/test_precommit_core_revs_omn26030.py -q --no-cov"
         cwd: "${OMNI_HOME}/omniintelligence"
   - id: dod-omn26030-ac2-dependency-pins
-    description: "The omnibase_core dependency-pins check, run at the new tag, reports no hook_rev finding.
-      It still names the omnimarket pin in pyproject.toml, which this change does not move."
+    description: "Not delivered. The held hard-coded-config hook rev is more than 14 release tags behind,
+      so the dependency-pins near-bound condition is not proved by this pull request."
     source: manual
     binds_ac:
       - "AC2"

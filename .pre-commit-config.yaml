@@ -269,7 +269,7 @@ repos:
   # the settings store overrides it and code reads it.
   # No inline suppression marker; pin must equal core_ref in .github/workflows/hardcoded-model-config.yml.
   - repo: https://github.com/OmniNode-ai/omnibase_core
-    rev: dev-20261225020728-44d3884970d4  # 44d3884970d4d530275db9b5c2549806771c4455, OMN-28089
+    rev: dev-20261221092308-c0b38edbe005  # c0b38edbe005433ded0e31522e18d9cb3d87f278, OMN-28089
     hooks:
       - id: check-hardcoded-model-config-compute
   # Shape-gate independence (OMN-20298): a shape-gate detector job never waits

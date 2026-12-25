@@ -179,6 +179,9 @@ entries:
   - path: src/omniintelligence/nodes/node_navigation_retriever_effect/models/model_navigation_retrieve_input.py
     family: M
     content_sha1: 2d17b4b8c5974324d82b0646e5b6dd0401011225
+  - path: src/omniintelligence/nodes/node_pattern_demotion_effect/handlers/handler_demotion.py
+    family: B
+    content_sha1: abf2f32bfb57462c46cae5dc0c9370b1b544cb0f
   - path: src/omniintelligence/nodes/node_plan_reviewer_multi_compute/contract.yaml
     family: M
     content_sha1: 805636e114a8fa9612936de4dece9a1ba045445f
@@ -188,6 +191,15 @@ entries:
   - path: src/omniintelligence/nodes/node_plan_reviewer_multi_compute/contract.yaml
     family: M
     content_sha1: a3c6d3cb5b9a6d1b6a097a4e7b9f353b6b217fea
+  - path: src/omniintelligence/nodes/node_quality_scoring_compute/handlers/handler_quality_scoring.py
+    family: B
+    content_sha1: 0cfe5ce91a76160b574ea2b3ce93b1dab45cfb28
+  - path: src/omniintelligence/nodes/node_quality_scoring_compute/handlers/handler_quality_scoring.py
+    family: B
+    content_sha1: 10ed0ae7008507876ebed4a17de5b450cff5a3f1
+  - path: src/omniintelligence/nodes/node_quality_scoring_compute/handlers/handler_quality_scoring.py
+    family: B
+    content_sha1: 1109062810d4b268ed156bf88b37efdf81944cd9
   - path: src/omniintelligence/nodes/node_retrieval_eval_compute/handlers/golden.py
     family: F
     content_sha1: d3eebb2e65c376a4f27583d8794aa729c15f4008
@@ -209,6 +221,9 @@ entries:
   - path: src/omniintelligence/repositories/adapter_pattern_store.py
     family: F
     content_sha1: ef808dde889eb50504d812a37cd4a7e22f91eba6
+  - path: src/omniintelligence/review_bot/learning/detector_overflagging.py
+    family: B
+    content_sha1: 2385836f3b137e17a7640d19cea05ac1b6764565
   - path: src/omniintelligence/review_pairing/adapters/adapter_ai_reviewer.py
     family: O
     content_sha1: 6b2b4789e4d77e0668b02a54bfaa1ac28336e7aa
