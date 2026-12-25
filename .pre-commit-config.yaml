@@ -363,7 +363,7 @@ repos:
   # public-runner-placement in .github/workflows/ci.yml; keep this rev equal to
   # that job's release.
   - repo: https://github.com/OmniNode-ai/omnibase_core
-    rev: dev-20261225020728-44d3884970d4
+    rev: dev-20261225020728-44d3884970d4  # 44d3884970d4d530275db9b5c2549806771c4455
     hooks:
       - id: check-public-runner-placement
         args: [--repo, omniintelligence, --visibility, public]
