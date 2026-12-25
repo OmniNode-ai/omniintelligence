@@ -43,7 +43,7 @@ jobs:
           repository: OmniNode-ai/omnibase_core
           # Pinned to the commit that exports the validate-validator-requirements hook (OMN-13291).
           # Update by running: gh api repos/OmniNode-ai/omnibase_core/commits/dev --jq '.sha'
-          ref: d163312724489f10f58ffdf8115ba1fa9d5783e8
+          ref: 44d3884970d4d530275db9b5c2549806771c4455
           path: omnibase_core
           token: ${{ secrets.OMNIBASE_CORE_TOKEN || secrets.GITHUB_TOKEN }}
 

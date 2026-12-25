@@ -43,7 +43,12 @@ def _workflow_job() -> dict[str, Any]:
 
 
 def _core_pin() -> str:
-    return str(_workflow_job()["env"]["CANONICAL_FILE_SHAPE_CORE"])
+    # Render the two GitHub expressions the way Actions does.
+    return (
+        str(_workflow_job()["env"]["CANONICAL_FILE_SHAPE_CORE"])
+        .replace("${{ github.server_url }}", "https://github.com")
+        .replace("${{ github.repository_owner }}", "OmniNode-ai")
+    )
 
 
 def _step_script() -> str:

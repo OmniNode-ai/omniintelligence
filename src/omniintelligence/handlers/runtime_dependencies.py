@@ -39,8 +39,10 @@ from __future__ import annotations
 
 import logging
 import os
+from importlib.resources import files
 from typing import Any
 
+import yaml
 from omnibase_core.models.container.model_onex_container import ModelONEXContainer
 
 from omniintelligence.debug_intel.protocols import ProtocolDebugStore
@@ -112,8 +114,16 @@ async def register_contract_handler_dependencies(
 
 logger = logging.getLogger(__name__)
 
-_BLOOM_EVAL_GENERATOR_URL_ENV_VAR = "LLM_CODER_FAST_URL"
-_BLOOM_EVAL_JUDGE_URL_ENV_VAR = "LLM_DEEPSEEK_R1_URL"
+
+def _bloom_eval_endpoint_env_vars() -> tuple[str, str]:
+    """Read the generator and judge env var names the bloom eval contract declares."""
+    contract = yaml.safe_load(
+        files("omniintelligence.nodes.node_bloom_eval_orchestrator")
+        .joinpath("contract.yaml")
+        .read_text(encoding="utf-8")
+    )
+    bindings = contract["endpoint_bindings"]
+    return bindings["generator"]["env_var"], bindings["judge"]["env_var"]
 
 
 def build_bloom_eval_llm_client(
@@ -122,14 +132,15 @@ def build_bloom_eval_llm_client(
     correlation_id: str,
 ) -> Any:
     """Build EvalLLMClient when Bloom eval endpoint configuration is present."""
-    generator_url = os.getenv(_BLOOM_EVAL_GENERATOR_URL_ENV_VAR, "").strip()
-    judge_url = os.getenv(_BLOOM_EVAL_JUDGE_URL_ENV_VAR, "").strip()
+    generator_env_var, judge_env_var = _bloom_eval_endpoint_env_vars()
+    generator_url = os.getenv(generator_env_var, "").strip()
+    judge_url = os.getenv(judge_env_var, "").strip()
     if not generator_url or not judge_url:
         logger.warning(
             "Bloom eval runtime handler wired without EvalLLMClient: %s and %s "
             "must both be set (correlation_id=%s)",
-            _BLOOM_EVAL_GENERATOR_URL_ENV_VAR,
-            _BLOOM_EVAL_JUDGE_URL_ENV_VAR,
+            generator_env_var,
+            judge_env_var,
             correlation_id,
         )
         return None

@@ -107,6 +107,17 @@ dependencies:
     required: false
 
 # =============================================================================
+# ENDPOINT BINDINGS
+# =============================================================================
+# The environment variable the deployment sets for each model endpoint of
+# EvalLLMClient. The runtime reads the names here, never from a literal in code.
+endpoint_bindings:
+  generator:
+    env_var: "LLM_CODER_FAST_URL"
+  judge:
+    env_var: "LLM_DEEPSEEK_R1_URL"
+
+# =============================================================================
 # METADATA
 # =============================================================================
 metadata:
