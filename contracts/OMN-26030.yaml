@@ -12,7 +12,7 @@ summary: >
 is_seam_ticket: false
 interface_change: false
 interfaces_touched: []
-delivers: ["AC1", "AC2", "AC3"]
+delivers: ["AC1", "AC3"]
 requirements:
   - id: req-omn26030-dev-tag-revs
     statement: No omnibase_core hook rev in .pre-commit-config.yaml reads dev-20261029 and the dev-merge
