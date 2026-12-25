@@ -1,0 +1,44 @@
+---
+schema_version: "1.0.0"
+ticket_id: OMN-28351
+title: The omniintelligence node purity step and normalization-symmetry hook check again
+summary: >-
+  The purity step of ci.yml and the normalization-symmetry hook call the runtime modules of omnibase_core.
+  The old module paths have no entry point, so they exited 0 without checking. A test refuses a target
+  without one.
+is_seam_ticket: false
+interface_change: false
+interfaces_touched: []
+delivers: [AC1]
+requirements:
+  - id: req-omn28351-checks-run
+    statement: The node purity step and the normalization-symmetry hook run their checker.
+    acceptance:
+      - id: AC1
+        statement: >-
+          AC1: the omniintelligence node purity step and normalization-symmetry hook run their checker
+          -- falsifier: `uv run pytest tests/ci/test_ci_checks_run.py -q -k intelligence_steps_run` fails
+          at the merge base
+      - id: AC2
+        statement: >-
+          AC2: integrated: on a lab host, at the merged commit, each repaired command refuses a planted
+          bad sample and passes or lists the tree -- falsifier: on the lab host, read back, a repaired
+          command exits 0 on its planted bad sample or prints no result line
+evidence_requirements:
+  - kind: tests
+    description: The test of the two module targets passes.
+    command: uv run pytest tests/ci/test_ci_checks_run.py -q -k intelligence_steps_run
+emergency_bypass:
+  enabled: false
+  justification: ""
+  follow_up_ticket_id: ""
+dod_evidence:
+  - id: dod-omn28351-intelligence-steps-run
+    description: Both module targets resolve to an installed module with a main block.
+    source: manual
+    execution_scope: hosted_and_local
+    binds_ac: [AC1]
+    checks:
+      - check_type: test_passes
+        check_value: uv run pytest tests/ci/test_ci_checks_run.py -q -k intelligence_steps_run
+        cwd: .
