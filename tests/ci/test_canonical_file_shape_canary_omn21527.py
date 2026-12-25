@@ -43,8 +43,12 @@ PLANTED = "src/omniintelligence/nodes/node_known_effect/handlers/handler_planted
 
 def _core_pin() -> str:
     workflow: dict[str, Any] = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    return str(
+    pin = str(
         workflow["jobs"]["canonical-file-shape"]["env"]["CANONICAL_FILE_SHAPE_CORE"]
+    )
+    # Render the two GitHub expressions the way Actions does.
+    return pin.replace("${{ github.server_url }}", "https://github.com").replace(
+        "${{ github.repository_owner }}", "OmniNode-ai"
     )
 
 

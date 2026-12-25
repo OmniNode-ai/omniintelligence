@@ -35,7 +35,16 @@ HOSTED_LABEL = re.compile(r"^(ubuntu|windows|macos)-[\w.\-]+$", re.IGNORECASE)
 JOB_ID = "public-runner-placement"
 JOB_NAME = "Public Runner Placement (OMN-17427)"
 HOOK_ID = "check-public-runner-placement"
-CORE_RELEASE = "0.47.46"
+CORE_TAG = "dev-20261225020728-44d3884970d4"
+# The full commit of the tag, as the hook config records it beside the rev.
+CORE_SHA = next(
+    iter(
+        re.findall(
+            r"# ([0-9a-f]{40}), OMN-28089",
+            (REPO_ROOT / ".pre-commit-config.yaml").read_text("utf-8"),
+        )
+    )
+)
 
 
 def _load(path: Path) -> dict[Any, Any]:
@@ -136,21 +145,25 @@ def test_ci_job_runs_the_core_check_unconditionally_on_a_hosted_runner() -> None
     steps = job["steps"]
     assert isinstance(steps, list)
     runs = "\n".join(str(step.get("run", "")) for step in steps)
-    assert "omnibase_core.handlers.handler_public_runner_placement_cli" in runs
+    assert "omnibase_core.validation.validator_public_runner_placement" in runs
     assert "POSITIVE CONTROL FAILED" in runs
     assert "--base-ref" in runs
     assert "--repo omniintelligence --visibility public" in runs
     assert "args=(--repo omniintelligence --visibility public)" in runs
 
 
-def test_ci_job_and_hook_run_the_same_core_release() -> None:
-    """The CI job installs 0.47.46 and the hook's rev is that release's tag."""
+def test_ci_job_and_hook_run_the_same_core_revision() -> None:
+    """The CI job installs the commit of the dev-merge tag the hook's rev names."""
     env = _ci_job()["env"]
     assert isinstance(env, dict)
-    assert env["RUNNER_PLACEMENT_CORE"] == f"omnibase-core=={CORE_RELEASE}"
+    assert env["RUNNER_PLACEMENT_CORE"] == (
+        "omnibase-core @ git+${{ github.server_url }}/"
+        "${{ github.repository_owner }}/omnibase_core@" + CORE_SHA
+    )
+    assert CORE_SHA.startswith(CORE_TAG.rsplit("-", 1)[1])
     hooks = _hooks()
     assert len(hooks) == 1, f"expected one {HOOK_ID} hook, found {len(hooks)}"
-    assert hooks[0][0] == f"v{CORE_RELEASE}"
+    assert hooks[0][0] == CORE_TAG
 
 
 def test_precommit_hook_names_this_public_repository() -> None:

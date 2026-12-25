@@ -64,7 +64,7 @@ RECORDED_ALLOWLIST_DIGEST = bytes(
         34,
     )
 )
-CORE_SHA_PREFIX = "031148215"
+CORE_SHA_PREFIX = "44d388497"
 CORE_USES = "OmniNode-ai/omnibase_core/.github/workflows/imperative-contract-guard.yml"
 RECORDED_PATHS = [
     "omniintelligence/nodes/node_agent_behavior_eval_compute/handlers/handler_agent_behavior_evaluation.py",

@@ -67,13 +67,13 @@ jobs:
 
       - name: Run canonical-inference gate (full-repo, against frozen baseline)
         run: |
-          uv run --with "omnibase-core @ git+https://github.com/OmniNode-ai/omnibase_core.git@940d2f2ab44d2f455a607926674b90ecbc9b74ba" \
+          uv run --with "omnibase-core @ git+${{ github.server_url }}/${{ github.repository_owner }}/omnibase_core.git@44d3884970d4d530275db9b5c2549806771c4455" \
             python -m omnibase_core.validation.validator_canonical_inference \
             --all --repo omniintelligence --repo-root .
 
       - name: Assert baseline did not grow (anti-gaming)
         run: |
-          uv run --with "omnibase-core @ git+https://github.com/OmniNode-ai/omnibase_core.git@940d2f2ab44d2f455a607926674b90ecbc9b74ba" python - <<'PY'
+          uv run --with "omnibase-core @ git+${{ github.server_url }}/${{ github.repository_owner }}/omnibase_core.git@44d3884970d4d530275db9b5c2549806771c4455" python - <<'PY'
           import json
           import subprocess
           import sys

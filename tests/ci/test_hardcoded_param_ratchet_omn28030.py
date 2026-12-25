@@ -19,7 +19,7 @@ import yaml
 pytestmark = pytest.mark.unit
 
 _ROOT = Path(__file__).resolve().parents[2]
-_CORE_TAG = "dev-20261221092308-c0b38edbe005"
+_CORE_TAG = "dev-20261225020728-44d3884970d4"
 _CORE_SHORT = _CORE_TAG.rsplit("-", 1)[1]
 _JOB = "hardcoded-param-ratchet"
 # Entries at adoption (families O and B included); the baseline may only fall from here.

@@ -28,8 +28,8 @@ EXPECTED_EXCLUDE: dict[str, str | None] = {
 }
 # The keys each hook carried, so a widened or added setting is refused.
 EXPECTED_KEYS: dict[str, list[str]] = {
-    "no-hardcoded-topics": ["exclude", "id"],
-    "no-untracked-todos": ["id", "stages"],
+    "no-hardcoded-topics": ["args", "exclude", "id"],
+    "no-untracked-todos": ["args", "id", "stages"],
 }
 # The stages each hook carried (None: no stages key).
 EXPECTED_STAGES: dict[str, list[str] | None] = {
@@ -64,7 +64,7 @@ def _declarations(hook_id: str) -> list[tuple[dict[str, object], dict[str, objec
 
 
 @pytest.mark.parametrize("hook_id", sorted(EXPECTED_EXCLUDE))
-def test_hook_is_declared_once_in_an_omnibase_core_block_at_a_full_sha(
+def test_hook_is_declared_once_in_an_omnibase_core_block_at_an_immutable_rev(
     hook_id: str,
 ) -> None:
     found = _declarations(hook_id)
@@ -73,7 +73,8 @@ def test_hook_is_declared_once_in_an_omnibase_core_block_at_a_full_sha(
     assert repo["repo"] == CORE_REPO
     rev = repo["rev"]
     assert isinstance(rev, str)
-    assert re.fullmatch(r"[0-9a-f]{40}", rev)
+    # A dev-merge tag names one commit; a branch or release name does not pass.
+    assert re.fullmatch(r"[0-9a-f]{40}|dev-\d{14}-[0-9a-f]{12}", rev)
 
 
 @pytest.mark.parametrize("hook_id", sorted(EXPECTED_EXCLUDE))

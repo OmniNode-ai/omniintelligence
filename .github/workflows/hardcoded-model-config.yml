@@ -24,4 +24,4 @@ jobs:
     if: ${{ !github.event.pull_request.draft }}
     uses: OmniNode-ai/omniclaude/.github/workflows/hardcoded-model-config-reusable.yml@acc1daf137d38246e98d0dad29267f2cbad14f5f
     with:
-      core_ref: c0b38edbe005433ded0e31522e18d9cb3d87f278  # OMN-28089
+      core_ref: 44d3884970d4d530275db9b5c2549806771c4455  # OMN-28089
