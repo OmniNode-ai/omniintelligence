@@ -1,3 +1,13 @@
+## v0.25.8 (2026-12-26)
+
+### Release
+- Cut omninode-intelligence from dev at 0.25.8 by the scheduled release train.
+- 1 release-relevant commit(s) merged since v0.25.7.
+- Opened by the release train, which cuts only when the repo's declared lab-evidence premise holds for the exact candidate commit.
+
+### Included Since v0.25.7
+- : move omnibase_core hook revs to dev-20261225020728-44d3884970d4 (#1250)
+
 ## v0.25.7 (2026-12-23)
 
 ### Release
