@@ -1,0 +1,90 @@
+---
+schema_version: "1.0.0"
+ticket_id: OMN-20947
+title: Hostile Review gate accepts a signed off-CI review receipt as the vote of a timed-out voter
+summary: >-
+  Binds the five acceptance criteria to their tests. The product change merged earlier in #1046, with
+  later widening in #1048 and #1050; this change adds no product code.
+is_seam_ticket: false
+interface_change: false
+interfaces_touched: []
+delivers: [AC1, AC2, AC3, AC4, AC5]
+requirements:
+  - id: req-omn20947-substitute-receipt
+    statement: A signed off-CI review receipt may stand in for the vote of a timed-out voter.
+    acceptance:
+      - id: AC1
+        statement: >-
+          AC1: a required voter timeout plus a valid clean receipt bound to the head sha yields a passed
+          verdict and exit 0 -- falsifier: uv run pytest tests/unit/review_pairing/test_substitute_receipt.py
+          -k timeout_with_valid_receipt
+      - id: AC2
+        statement: >-
+          AC2: a required voter timeout with no receipt still exits 2 with no verdict, as today -- falsifier:
+          uv run pytest tests/unit/review_pairing/test_substitute_receipt.py -k timeout_without_receipt
+      - id: AC3
+        statement: >-
+          AC3: a receipt signed for another head sha is refused and the run exits 2 -- falsifier: uv run
+          pytest tests/unit/review_pairing/test_substitute_receipt.py -k other_sha
+      - id: AC4
+        statement: >-
+          AC4: a receipt that records findings is refused as a substitute and the run exits 2 -- falsifier:
+          uv run pytest tests/unit/review_pairing/test_substitute_receipt.py -k findings_receipt
+      - id: AC5
+        statement: >-
+          AC5: an overlay with no substitute policy refuses every receipt, so a fork's gate is unchanged
+          -- falsifier: uv run pytest tests/unit/review_pairing/test_substitute_receipt.py -k no_policy
+evidence_requirements:
+  - kind: tests
+    description: The substitute receipt tests pass.
+    command: uv run pytest tests/unit/review_pairing/test_substitute_receipt.py -q
+emergency_bypass:
+  enabled: false
+  justification: ""
+  follow_up_ticket_id: ""
+dod_evidence:
+  - id: dod-omn20947-ac1
+    description: A timed-out required voter is replaced by clean receipts for the head and the run passes.
+    source: manual
+    execution_scope: hosted_and_local
+    binds_ac: [AC1]
+    checks:
+      - check_type: test_passes
+        check_value: uv run pytest tests/unit/review_pairing/test_substitute_receipt.py -q -k timeout_with_valid_receipt
+        cwd: .
+  - id: dod-omn20947-ac2
+    description: A timed-out required voter with no receipt exits 2 and no substitute is recorded.
+    source: manual
+    execution_scope: hosted_and_local
+    binds_ac: [AC2]
+    checks:
+      - check_type: test_passes
+        check_value: uv run pytest tests/unit/review_pairing/test_substitute_receipt.py -q -k timeout_without_receipt
+        cwd: .
+  - id: dod-omn20947-ac3
+    description: Receipts signed for another head are refused and the run exits 2.
+    source: manual
+    execution_scope: hosted_and_local
+    binds_ac: [AC3]
+    checks:
+      - check_type: test_passes
+        check_value: uv run pytest tests/unit/review_pairing/test_substitute_receipt.py -q -k other_sha
+        cwd: .
+  - id: dod-omn20947-ac4
+    description: A receipt that records findings refuses substitution and the run exits 2.
+    source: manual
+    execution_scope: hosted_and_local
+    binds_ac: [AC4]
+    checks:
+      - check_type: test_passes
+        check_value: uv run pytest tests/unit/review_pairing/test_substitute_receipt.py -q -k findings_receipt
+        cwd: .
+  - id: dod-omn20947-ac5
+    description: An overlay with no substitute policy accepts no receipt.
+    source: manual
+    execution_scope: hosted_and_local
+    binds_ac: [AC5]
+    checks:
+      - check_type: test_passes
+        check_value: uv run pytest tests/unit/review_pairing/test_substitute_receipt.py -q -k no_policy
+        cwd: .
