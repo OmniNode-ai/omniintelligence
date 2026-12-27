@@ -43,15 +43,15 @@ from omnibase_infra.errors import (
 )
 from omnibase_infra.models.errors import ModelInfraErrorContext
 
+from omniintelligence.nodes.node_review_receipt_substitute_compute.handlers import (
+    handler_review_receipt_substitute as substitute,
+)
 from omniintelligence.nodes.node_review_receipt_substitute_compute.handlers.handler_review_receipt_substitute import (
-    FAILURE_TIMED_OUT,
-    FAILURE_UNAVAILABLE,
     handle,
     receipt_signature,
     receipts_in_body,
     render_receipt_block,
     sign_receipt,
-    substitutable_failure,
 )
 from omniintelligence.nodes.node_review_receipt_substitute_compute.models import (
     ModelPullRequestReviewView,
@@ -73,6 +73,7 @@ from omniintelligence.review_pairing.served_model_resolver import (
     resolve_served_model_id,
 )
 
+_KIND_UNAVAILABLE = "was unavailable"
 _CLI = "omniintelligence.review_pairing.cli_review"
 _REPO = "Example-org/example-repo"
 _PR = 42
@@ -282,9 +283,22 @@ class TestGate:
         assert isinstance(records, list)
         (record,) = records
         assert record["voter_id"] == "second"
-        assert record["failure"] == FAILURE_TIMED_OUT
         assert record["head_sha"] == _HEAD
         assert "TIMEOUT_ERROR" in record["replaced_error"]
+        assert "Substitute vote: voter 'second'" in capsys.readouterr().err
+
+    def test_substituted_record_names_the_failure_kind(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """The record and the log say the replaced voter timed out."""
+        _, document, _ = _run_gate(
+            tmp_path, [_receipt_review("codex"), _receipt_review("opus")]
+        )
+
+        records = document["substitute_votes"]
+        assert isinstance(records, list)
+        (record,) = records
+        assert record["failure"] == substitute.FAILURE_TIMED_OUT
         assert "Substitute vote: voter 'second' timed out" in capsys.readouterr().err
 
     def test_timeout_without_receipt_fails_as_today(self, tmp_path: Path) -> None:
@@ -409,7 +423,7 @@ class TestGate:
         assert isinstance(records, list)
         (record,) = records
         assert record["voter_id"] == "second"
-        assert record["failure"] == FAILURE_UNAVAILABLE
+        assert record["failure"] == substitute.FAILURE_UNAVAILABLE
         assert record["replaced_error"] == error
         assert (
             "Substitute vote: voter 'second' was unavailable" in capsys.readouterr().err
@@ -470,7 +484,7 @@ class TestGate:
         assert isinstance(records, list)
         (record,) = records
         assert record["voter_id"] == "second"
-        assert record["failure"] == FAILURE_UNAVAILABLE
+        assert record["failure"] == substitute.FAILURE_UNAVAILABLE
         assert str(record["replaced_error"]).startswith("unreachable:")
 
     def test_probe_unreachable_voter_without_policy_calls_no_voter(
@@ -633,8 +647,8 @@ class TestReceiptChecks:
             per_vote=1,
         )
         assert [(r.voter_id, r.failure) for r in decision.records] == [
-            ("second", FAILURE_UNAVAILABLE),
-            ("third", FAILURE_TIMED_OUT),
+            ("second", substitute.FAILURE_UNAVAILABLE),
+            ("third", substitute.FAILURE_TIMED_OUT),
         ]
 
     def test_malformed_block_is_reported_not_trusted(self, tmp_path: Path) -> None:
@@ -711,7 +725,7 @@ class TestFailureKind:
                     status_code=503,
                     response_body="Loading model",
                 ),
-                FAILURE_UNAVAILABLE,
+                _KIND_UNAVAILABLE,
                 id="503",
             ),
             pytest.param(
@@ -720,7 +734,7 @@ class TestFailureKind:
                     "All connection attempts failed",
                     context=_CTX,
                 ),
-                FAILURE_UNAVAILABLE,
+                _KIND_UNAVAILABLE,
                 id="connection",
             ),
             pytest.param(
@@ -748,7 +762,7 @@ class TestFailureKind:
                 review_type="pr",
             )
         assert not result.success
-        assert substitutable_failure(result) == kind
+        assert substitute.substitutable_failure(result) == kind
 
 
 class _StatusHandler(http.server.BaseHTTPRequestHandler):
@@ -829,7 +843,10 @@ class TestServedModelReadFailure:
     ) -> None:
         error = _served_model_error(status, delay=delay)
         assert error.startswith("could not read the served model id from ")
-        assert substitutable_failure(_fail("second", error)) == FAILURE_UNAVAILABLE
+        assert (
+            substitute.substitutable_failure(_fail("second", error))
+            == substitute.FAILURE_UNAVAILABLE
+        )
 
     @pytest.mark.parametrize(
         ("status", "body"),
@@ -849,7 +866,7 @@ class TestServedModelReadFailure:
         self, status: int, body: str
     ) -> None:
         error = _served_model_error(status, body=body)
-        assert substitutable_failure(_fail("second", error)) is None
+        assert substitute.substitutable_failure(_fail("second", error)) is None
 
     @pytest.mark.parametrize(
         "status",
@@ -872,7 +889,7 @@ class TestServedModelReadFailure:
         records = document["substitute_votes"]
         assert isinstance(records, list)
         (record,) = records
-        assert record["failure"] == FAILURE_UNAVAILABLE
+        assert record["failure"] == substitute.FAILURE_UNAVAILABLE
         assert record["replaced_error"] == error
         assert (
             "Substitute vote: voter 'second' was unavailable" in capsys.readouterr().err
