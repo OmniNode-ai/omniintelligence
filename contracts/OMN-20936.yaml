@@ -1,6 +1,7 @@
 ---
 schema_version: "1.0.0"
 ticket_id: "OMN-20936"
+delivers: ["AC1", "AC2"]
 title: "omniintelligence and omnimemory endpoint defaults move to the private overlay"
 summary: "The lab endpoints that omniintelligence shipped as defaults leave the repository: the review
   registry's two default_url values, the two default_endpoint values of the embedding and navigation contracts,
@@ -57,3 +58,12 @@ dod_evidence:
         check_value: "uv run pytest tests/unit/review_pairing/test_endpoint_overlay_omn20936.py -q"
         cwd: "${OMNI_HOME}/omniintelligence"
     binds_ac: ["AC2"]
+  - id: "dod-omn20936-ac1-no-lab-host-in-contract-prose"
+    description: "The one line the gate's deployment-config class still refused here names no lab host."
+    source: "manual"
+    checks:
+      - check_type: "command"
+        check_value: "test -f contracts/OMN-23523.yaml && ! grep -nE '(^|[^A-Za-z0-9_])h[0-9]{3}([^A-Za-z0-9_]|$)'
+          contracts/OMN-23523.yaml"
+        cwd: "${OMNI_HOME}/omniintelligence"
+    binds_ac: ["AC1"]
