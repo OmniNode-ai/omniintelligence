@@ -5,7 +5,7 @@ title: Leave two intelligence nodes whose names clash with other packages unanno
 summary: >-
   The dev runtime discovers contracts from the onex.nodes entry points of every installed first-party
   package and refuses a second announcement of the same contract name (DUPLICATE_REGISTRATION prevented),
-  which turns its health DEGRADED on discovery_errors and the container unhealthy (h201, image revision
+  which turns its health DEGRADED on discovery_errors and the container unhealthy (lab host, image revision
   8a25397a, 2026-11-10T11:16Z). omniintelligence announced node_pattern_lifecycle_effect, already announced
   by omnibase_infra, and node_retrieval_eval_compute, also announced by omnimarket as a bus node while
   this package's copy is an offline harness with no topics. Both are left out of the onex.nodes table
