@@ -35,6 +35,7 @@ from omniintelligence.protocols import (
     ProtocolIntentClassifier,
     ProtocolPatternRepository,
 )
+from omniintelligence.runtime import dispatch_handlers
 from omniintelligence.runtime.dispatch_handlers import (
     DISPATCH_ALIAS_PATTERN_LEARNED,
     create_dispatch_callback,
@@ -212,6 +213,50 @@ class TestPatternLearnedYieldsOnePatternStored:
         await callback(FakeMessage(json.dumps(_learned_event()).encode()))
 
         assert len(producer.stored_events()) == 1
+
+
+def _break_bridge(monkeypatch: pytest.MonkeyPatch, fault: str) -> None:
+    """Break the pattern-storage bridge the way ``fault`` names."""
+    factory = dispatch_handlers.create_pattern_storage_dispatch_handler
+    if fault == "route removed":
+        # The engine registers the route on another topic than the consumed one.
+        monkeypatch.setattr(
+            dispatch_handlers,
+            "DISPATCH_ALIAS_PATTERN_LEARNED",
+            "onex.events.omniintelligence.not-pattern-learned.v1",
+        )
+        return
+
+    def _broken(**kwargs: Any) -> Any:
+        if fault == "publish misrouted":
+            kwargs["publish_topic"] = "onex.evt.omniintelligence.wrong.v1"
+            return factory(**kwargs)
+
+        async def _drop(envelope: object, context: object) -> str:
+            return "ok"
+
+        return _drop
+
+    monkeypatch.setattr(
+        dispatch_handlers, "create_pattern_storage_dispatch_handler", _broken
+    )
+
+
+class TestSeamFailsWhenBridgeDropsOrMisroutes:
+    """The one-event-one-row test above is only evidence if it can fail."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "fault", ["route removed", "event dropped", "publish misrouted"]
+    )
+    async def test_seam_test_fails(
+        self, monkeypatch: pytest.MonkeyPatch, fault: str
+    ) -> None:
+        _break_bridge(monkeypatch, fault)
+        seam = TestPatternLearnedYieldsOnePatternStored()
+
+        with pytest.raises(AssertionError):
+            await seam.test_one_event_one_row_one_stored_event()
 
 
 MALFORMED: list[tuple[str, bytes]] = [
