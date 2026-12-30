@@ -64,3 +64,10 @@ def test_no_shipped_yaml_names_a_private_address() -> None:
         if (addresses := _private_addresses(path.read_text(encoding="utf-8")))
     }
     assert offenders == {}
+
+
+def test_dev_runtime_contract_names_no_lab_host() -> None:
+    """The contract prose the hygiene gate refused names no numbered lab host."""
+    contract = _SRC.parents[1] / "contracts" / "OMN-23523.yaml"
+    lab_host = re.compile(r"(?<![A-Za-z0-9_])h\d{3}(?![A-Za-z0-9_])")
+    assert lab_host.findall(contract.read_text(encoding="utf-8")) == []
