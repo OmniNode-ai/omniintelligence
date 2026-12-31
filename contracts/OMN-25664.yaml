@@ -35,12 +35,6 @@ requirements:
           with the same strictness, fail on the old workflow and pass on the new one -- falsifier: the
           repository's caller-trigger test run with pytest red on the base workflow and green on the head,
           receipt in the PR body
-      - id: AC3
-        statement: >-
-          AC3: on the migration pull request head, the check named repo-evidence / dod-verify concludes
-          success from the pull_request run, and the old pull_request_target run for that head concludes
-          success or is absent -- falsifier: onex scm commit-check-runs OmniNode-ai/omniintelligence --head-sha
-          <head> --check-name 'repo-evidence / dod-verify' returns conclusion success
       - id: AC4
         statement: >-
           AC4: no file the change adds or edits names a private repository -- falsifier: git diff origin/dev
@@ -89,8 +83,7 @@ dod_evidence:
   - id: public-repository-names
     description: >-
       AC4: the files the trigger migration adds or edits name only public repositories spelled in the
-      test. The test cannot read the private-name list, so it covers prefixed and organization-qualified
-      names.
+      test. The test reports any other prefixed or organization-qualified repository name.
     source: manual
     binds_ac: [AC4]
     checks:

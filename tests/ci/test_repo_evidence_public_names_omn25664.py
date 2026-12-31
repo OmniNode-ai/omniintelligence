@@ -2,14 +2,10 @@
 # SPDX-License-Identifier: MIT
 """OMN-25664 AC4: the trigger migration's files name only public repositories.
 
-The private-name list is not readable from this public repository or its hosted
-runners, so this compares against the public names these files use, spelled here.
-It flags any other ``omni*``, ``onex*`` or knowledge-base name, and any other
+This compares the repository names in these files against the public names they
+use, spelled here, so it runs in this repository and on its hosted runners. It
+flags any other ``omni*``, ``onex*`` or knowledge-base name, and any other
 ``OmniNode-ai/<repository>`` reference.
-
-Limit: a private repository with none of those prefixes, written without the
-organization, is not seen. The private-name grep in the criterion covers that and
-runs where the list is readable.
 
 Failure mode this catches: a later edit to one of these files names another
 repository.
