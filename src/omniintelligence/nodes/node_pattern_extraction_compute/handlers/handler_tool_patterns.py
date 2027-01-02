@@ -103,15 +103,20 @@ def extract_tool_patterns(
     # Track tool sequences (bigrams and trigrams)
     tool_bigrams: Counter[tuple[str, str]] = Counter()
     tool_trigrams: Counter[tuple[str, str, str]] = Counter()
+    bigram_sessions: defaultdict[tuple[str, str], set[str]] = defaultdict(set)
+    trigram_sessions: defaultdict[tuple[str, str, str], set[str]] = defaultdict(set)
 
     # Track tool preferences by file type context
     tool_by_ext: Counter[tuple[str, str]] = Counter()  # (tool, ext)
+    ext_sessions: defaultdict[tuple[str, str], set[str]] = defaultdict(set)
 
     # Track success rates by tool
     tool_success: defaultdict[str, list[bool]] = defaultdict(list)
+    success_sessions: defaultdict[str, set[str]] = defaultdict(set)
     tool_context_success: defaultdict[tuple[str, str], list[bool]] = defaultdict(list)
 
     for session in sessions:
+        session_id = getattr(session, "session_id", None) or str(uuid4())
         tools_used = getattr(session, "tools_used", None) or ()
         files_accessed = getattr(session, "files_accessed", None) or ()
         outcome = getattr(session, "outcome", "unknown") or "unknown"
@@ -128,6 +133,7 @@ def extract_tool_patterns(
                 continue
 
             tool_success[tool_name].append(is_success)
+            success_sessions[tool_name].add(session_id)
 
         # Infer tool-to-file-type associations
         # Associate each tool with the file extensions present in the session
@@ -143,6 +149,7 @@ def extract_tool_patterns(
                 continue
             for ext in session_extensions:
                 tool_by_ext[(tool_name, ext)] += 1
+                ext_sessions[(tool_name, ext)].add(session_id)
 
             # Track context-specific success
             context = _get_session_context(files_accessed)
@@ -151,22 +158,26 @@ def extract_tool_patterns(
         # Track sequences (bigrams)
         for i in range(len(tool_names) - 1):
             if tool_names[i] and tool_names[i + 1]:
-                tool_bigrams[(tool_names[i], tool_names[i + 1])] += 1
+                key = (tool_names[i], tool_names[i + 1])
+                tool_bigrams[key] += 1
+                bigram_sessions[key].add(session_id)
 
         # Track sequences (trigrams)
         for i in range(len(tool_names) - 2):
             if tool_names[i] and tool_names[i + 1] and tool_names[i + 2]:
-                tool_trigrams[
-                    (tool_names[i], tool_names[i + 1], tool_names[i + 2])
-                ] += 1
+                key3 = (tool_names[i], tool_names[i + 1], tool_names[i + 2])
+                tool_trigrams[key3] += 1
+                trigram_sessions[key3].add(session_id)
 
     total_sessions = len(sessions) if sessions else 1
 
     # Generate tool sequence patterns (bigrams)
     # Filter trivial same-tool sequences (Read->Read, Grep->Grep) [OMN-6965]
-    for (t1, t2), count in tool_bigrams.most_common(20):
+    for (t1, t2), count in tool_bigrams.most_common():
         if count < min_occurrences:
             break
+        if len(bigram_sessions.get((t1, t2), set())) < min_distinct_sessions:
+            continue
         # Same-tool bigrams are trivially common and uninformative
         if t1 == t2:
             continue
@@ -188,9 +199,11 @@ def extract_tool_patterns(
             )
 
     # Generate tool sequence patterns (trigrams for stronger patterns)
-    for (t1, t2, t3), count in tool_trigrams.most_common(10):
+    for (t1, t2, t3), count in tool_trigrams.most_common():
         if count < min_occurrences:
             break
+        if len(trigram_sessions.get((t1, t2, t3), set())) < min_distinct_sessions:
+            continue
 
         confidence = min(1.0, count / total_sessions)
         if confidence >= min_confidence:
@@ -207,9 +220,11 @@ def extract_tool_patterns(
             )
 
     # Generate tool preference patterns (tool + file type)
-    for (tool, ext), count in tool_by_ext.most_common(30):
+    for (tool, ext), count in tool_by_ext.most_common():
         if count < min_occurrences:
             break
+        if len(ext_sessions.get((tool, ext), set())) < min_distinct_sessions:
+            continue
 
         confidence = min(
             1.0, count / (total_sessions * TOOL_PREFERENCE_SIGNIFICANCE_FACTOR)
@@ -230,6 +245,8 @@ def extract_tool_patterns(
     # Generate success rate patterns based on session outcomes
     for tool, successes in tool_success.items():
         if len(successes) < min_occurrences:
+            continue
+        if len(success_sessions.get(tool, set())) < min_distinct_sessions:
             continue
 
         success_rate = sum(successes) / len(successes)
@@ -252,7 +269,21 @@ def extract_tool_patterns(
                     )
                 )
 
-    return results
+    grouped: dict[str, list[ToolPatternResult]] = {}
+    for result in results:
+        grouped.setdefault(result["pattern_type"], []).append(result)
+    capped: list[ToolPatternResult] = []
+    for group in grouped.values():
+        group.sort(
+            key=lambda r: (
+                -r["confidence"],
+                -r["occurrences"],
+                r["tools"],
+                r["context"],
+            )
+        )
+        capped.extend(group[:max_results_per_type])
+    return capped
 
 
 def _get_session_context(files_accessed: tuple[str, ...] | list[str]) -> str:

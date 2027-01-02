@@ -89,6 +89,7 @@ def extract_error_patterns(
     file_error_count: Counter[str] = Counter()
     file_total_count: Counter[str] = Counter()
     error_messages: Counter[str] = Counter()
+    error_sessions: defaultdict[str, set[str]] = defaultdict(set)
     session_errors: defaultdict[str, set[str]] = defaultdict(set)
     file_error_contexts: defaultdict[str, list[str]] = defaultdict(list)
 
@@ -122,6 +123,7 @@ def extract_error_patterns(
                 error_normalized = str(error)[:100].strip()
                 if error_normalized:
                     error_messages[error_normalized] += 1
+                    error_sessions[error_normalized].add(session_id)
 
     total_sessions = len(sessions) if sessions else 1
     failed_sessions = sum(
@@ -162,9 +164,11 @@ def extract_error_patterns(
             )
 
     # Generate common error message patterns (using error_sequence type for recurring errors)
-    for error_msg, count in error_messages.most_common(10):
+    for error_msg, count in error_messages.most_common():
         if count < min_occurrences:
             break
+        if len(error_sessions.get(error_msg, set())) < min_distinct_sessions:
+            continue
 
         # Confidence based on frequency of this error relative to failed sessions
         confidence = min(1.0, count / max(failed_sessions, 1))
@@ -182,7 +186,19 @@ def extract_error_patterns(
                 )
             )
 
-    return results
+    capped: list[ErrorPatternResult] = []
+    for pattern_type in dict.fromkeys(r["pattern_type"] for r in results):
+        group = [r for r in results if r["pattern_type"] == pattern_type]
+        group.sort(
+            key=lambda r: (
+                -r["confidence"],
+                -r["occurrences"],
+                r["affected_files"],
+                r["error_summary"],
+            )
+        )
+        capped.extend(group[:max_results_per_type])
+    return capped
 
 
 def _summarize_errors(contexts: list[str]) -> str:

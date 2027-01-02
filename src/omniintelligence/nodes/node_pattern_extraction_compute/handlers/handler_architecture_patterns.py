@@ -125,10 +125,13 @@ def extract_architecture_patterns(
     #     O(unique_files * max_depth) where max_depth is capped at 3 levels.
     # Keep session_count * avg_files_per_session under ~50,000 for safe use.
     dir_pairs: Counter[tuple[str, str]] = Counter()
+    dir_pair_sessions: defaultdict[tuple[str, str], set[str]] = defaultdict(set)
     dir_files: defaultdict[str, set[str]] = defaultdict(set)
     layer_prefixes: Counter[str] = Counter()
+    layer_sessions: defaultdict[str, set[str]] = defaultdict(set)
 
     for session in sessions:
+        session_id = getattr(session, "session_id", None) or str(uuid4())
         files_accessed = getattr(session, "files_accessed", None) or ()
         files_modified = getattr(session, "files_modified", None) or ()
         session_dirs: set[str] = set()
@@ -155,6 +158,7 @@ def extract_architecture_patterns(
                     prefix = "/".join(parts[:i])
                     if prefix:
                         layer_prefixes[prefix] += 1
+                        layer_sessions[prefix].add(session_id)
 
         # Track directory co-access patterns (which directories appear together)
         # Sort to ensure consistent ordering of pairs
@@ -167,6 +171,7 @@ def extract_architecture_patterns(
                 depth2 = d2.count("/")
                 if abs(depth1 - depth2) <= 1:
                     dir_pairs[(d1, d2)] += 1
+                    dir_pair_sessions[(d1, d2)].add(session_id)
 
     # Calculate normalization factor for confidence
     total_sessions = len(sessions) if sessions else 1
@@ -181,6 +186,8 @@ def extract_architecture_patterns(
     for (d1, d2), count in dir_pairs.most_common():
         if count < min_occurrences:
             break
+        if len(dir_pair_sessions.get((d1, d2), set())) < min_distinct_sessions:
+            continue
 
         # Confidence based on how often this pair appears relative to sessions
         # Using 0.4 factor since not every session will touch every module pair
@@ -233,11 +240,12 @@ def extract_architecture_patterns(
 
     seen_prefixes_layer: set[str] = set()
 
-    # Process top 3 depths to capture different architectural levels
-    for depth in sorted(prefix_by_depth.keys())[:3]:
+    # Process all depths to capture different architectural levels
+    for depth in sorted(prefix_by_depth.keys()):
         prefixes = prefix_by_depth[depth]
-        # Take top 5 prefixes at each depth
-        for prefix, count in sorted(prefixes, key=lambda x: -x[1])[:5]:
+        for prefix, count in sorted(prefixes, key=lambda x: -x[1]):
+            if len(layer_sessions.get(prefix, set())) < min_distinct_sessions:
+                continue
             # Confidence based on occurrence relative to total sessions
             confidence = min(1.0, count / total_sessions)
             if confidence < min_confidence:
@@ -263,10 +271,27 @@ def extract_architecture_patterns(
                 )
             )
 
-    # Sort results by confidence descending for consistent output
-    results.sort(key=lambda r: r["confidence"], reverse=True)
-
-    return results
+    capped: list[ArchitecturePatternResult] = []
+    for pattern_type in dict.fromkeys(r["pattern_type"] for r in results):
+        group = [r for r in results if r["pattern_type"] == pattern_type]
+        group.sort(
+            key=lambda r: (
+                -r["confidence"],
+                -r["occurrences"],
+                r["directory_prefix"],
+                r["member_files"],
+            )
+        )
+        capped.extend(group[:max_results_per_type])
+    capped.sort(
+        key=lambda r: (
+            -r["confidence"],
+            -r["occurrences"],
+            r["directory_prefix"],
+            r["member_files"],
+        )
+    )
+    return capped
 
 
 # =============================================================================
