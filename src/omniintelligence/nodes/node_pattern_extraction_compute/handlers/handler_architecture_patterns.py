@@ -274,9 +274,23 @@ def extract_architecture_patterns(
     capped: list[ArchitecturePatternResult] = []
     for pattern_type in dict.fromkeys(r["pattern_type"] for r in results):
         group = [r for r in results if r["pattern_type"] == pattern_type]
-        group.sort(key=lambda r: -r["confidence"])
+        group.sort(
+            key=lambda r: (
+                -r["confidence"],
+                -r["occurrences"],
+                r["directory_prefix"],
+                r["member_files"],
+            )
+        )
         capped.extend(group[:max_results_per_type])
-    capped.sort(key=lambda r: r["confidence"], reverse=True)
+    capped.sort(
+        key=lambda r: (
+            -r["confidence"],
+            -r["occurrences"],
+            r["directory_prefix"],
+            r["member_files"],
+        )
+    )
     return capped
 
 

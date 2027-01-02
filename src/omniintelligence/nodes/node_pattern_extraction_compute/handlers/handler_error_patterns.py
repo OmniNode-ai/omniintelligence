@@ -189,7 +189,14 @@ def extract_error_patterns(
     capped: list[ErrorPatternResult] = []
     for pattern_type in dict.fromkeys(r["pattern_type"] for r in results):
         group = [r for r in results if r["pattern_type"] == pattern_type]
-        group.sort(key=lambda r: -r["confidence"])
+        group.sort(
+            key=lambda r: (
+                -r["confidence"],
+                -r["occurrences"],
+                r["affected_files"],
+                r["error_summary"],
+            )
+        )
         capped.extend(group[:max_results_per_type])
     return capped
 

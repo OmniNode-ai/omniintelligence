@@ -45,7 +45,8 @@ dod_evidence:
     binds_ac: [AC1]
     checks:
       - check_type: test_passes
-        check_value: uv run pytest tests/unit/nodes/node_pattern_extraction_compute -k error_min_distinct_sessions
+        check_value: uv run pytest tests/unit/nodes/node_pattern_extraction_compute/test_session_limits_omn28749.py
+          -k error_min_distinct_sessions
         cwd: .
   - id: dod-omn28749-result-limit
     description: Each extractor returns no more results of one type than asked.
@@ -54,7 +55,8 @@ dod_evidence:
     binds_ac: [AC2]
     checks:
       - check_type: test_passes
-        check_value: uv run pytest tests/unit/nodes/node_pattern_extraction_compute -k max_results_per_type
+        check_value: uv run pytest tests/unit/nodes/node_pattern_extraction_compute/test_session_limits_omn28749.py
+          -k max_results_per_type
         cwd: .
   - id: dod-omn28749-min-sessions
     description: Architecture and tool patterns seen in too few sessions are not returned.
@@ -63,7 +65,18 @@ dod_evidence:
     binds_ac: [AC3]
     checks:
       - check_type: test_passes
-        check_value: uv run pytest tests/unit/nodes/node_pattern_extraction_compute -k min_distinct_sessions
+        check_value: uv run pytest tests/unit/nodes/node_pattern_extraction_compute/test_session_limits_omn28749.py
+          -k min_distinct_sessions
+        cwd: .
+  - id: dod-omn28749-equal-results-every-process
+    description: Equal results at the limit are cut in the same order in every process.
+    source: manual
+    execution_scope: hosted_and_local
+    binds_ac: [AC2]
+    checks:
+      - check_type: test_passes
+        check_value: uv run pytest tests/unit/nodes/node_pattern_extraction_compute/test_session_limits_omn28749.py
+          -k same_in_every_process
         cwd: .
   - id: dod-omn28749-integration-proof
     description: Run the node tests at the pushed revision on a lab worker. It binds no criterion.

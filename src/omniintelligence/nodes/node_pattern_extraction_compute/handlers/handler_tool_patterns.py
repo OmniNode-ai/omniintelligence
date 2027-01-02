@@ -274,7 +274,14 @@ def extract_tool_patterns(
         grouped.setdefault(result["pattern_type"], []).append(result)
     capped: list[ToolPatternResult] = []
     for group in grouped.values():
-        group.sort(key=lambda r: -r["confidence"])
+        group.sort(
+            key=lambda r: (
+                -r["confidence"],
+                -r["occurrences"],
+                r["tools"],
+                r["context"],
+            )
+        )
         capped.extend(group[:max_results_per_type])
     return capped
 

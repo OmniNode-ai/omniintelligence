@@ -3,6 +3,10 @@
 
 """The session and result limits of the three pattern extractors (OMN-28749)."""
 
+import json
+import os
+import subprocess
+import sys
 from datetime import UTC, datetime
 
 import pytest
@@ -182,3 +186,189 @@ def test_max_results_per_type_keeps_the_most_confident() -> None:
         if result["pattern_type"] == "layer_pattern"
     }
     assert layer_prefixes == {"top", "top/sub"}
+
+
+_CHILD = """
+import importlib
+import json
+import sys
+from datetime import UTC, datetime
+
+from omniintelligence.nodes.node_pattern_extraction_compute.models.model_session_snapshot import (
+    ModelSessionSnapshot,
+)
+
+spec = json.load(sys.stdin)
+handlers = "omniintelligence.nodes.node_pattern_extraction_compute.handlers"
+module = importlib.import_module(f"{handlers}.{spec['module']}")
+sessions = [
+    ModelSessionSnapshot(
+        working_directory="/work",
+        started_at=datetime(2026, 1, 1, tzinfo=UTC),
+        **session,
+    )
+    for session in spec["sessions"]
+]
+found = getattr(module, spec["extractor"])(sessions, **spec["options"])
+for result in found:
+    del result["pattern_id"]
+print(json.dumps(found))
+"""
+
+
+def _answers_of_four_processes(
+    module: str,
+    extractor: str,
+    sessions: list[dict[str, object]],
+    **options: float,
+) -> list[list[dict[str, object]]]:
+    """The answer without pattern_id under four string hash seeds."""
+    spec = json.dumps(
+        {
+            "module": module,
+            "extractor": extractor,
+            "sessions": sessions,
+            "options": options,
+        }
+    )
+    answers = []
+    for seed in ("0", "1", "2", "3"):
+        env = {
+            **os.environ,
+            "PYTHONHASHSEED": seed,
+            "PYTHONPATH": os.pathsep.join(sys.path),
+        }
+        child = subprocess.run(
+            [sys.executable, "-c", _CHILD],
+            input=spec,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=120,
+        )
+        answers.append(json.loads(child.stdout.splitlines()[-1]))
+    return answers
+
+
+def test_error_max_results_per_type_same_in_every_process() -> None:
+    often = tuple(f"f{n:02}.py" for n in reversed(range(12)))
+    messages = tuple(f"msg {n:02}" for n in reversed(range(8)))
+    sessions: list[dict[str, object]] = [
+        {
+            "session_id": f"fail-{n}",
+            "outcome": "failure",
+            "files_accessed": ("z_busy.py", *often),
+            "errors_encountered": (*messages, "yy common", *("zz repeated",) * 3),
+        }
+        for n in (1, 2)
+    ]
+    sessions += [
+        {
+            "session_id": f"fail-{n}",
+            "outcome": "failure",
+            "files_accessed": ("z_busy.py",),
+            "errors_encountered": ("yy common",),
+        }
+        for n in (3, 4)
+    ]
+    sessions += [
+        {
+            "session_id": f"pass-{n}",
+            "outcome": "success",
+            "files_accessed": ("z_busy.py",),
+        }
+        for n in range(4)
+    ]
+    answers = _answers_of_four_processes(
+        "handler_error_patterns",
+        "extract_error_patterns",
+        sessions,
+        min_confidence=0.5,
+        max_results_per_type=3,
+    )
+    assert answers[1:] == answers[:1] * 3
+    assert [
+        (r["pattern_type"], r["affected_files"] or r["error_summary"], r["occurrences"])
+        for r in answers[0]
+    ] == [
+        ("error_prone_file", ["z_busy.py"], 4),
+        ("error_prone_file", ["f00.py"], 2),
+        ("error_prone_file", ["f01.py"], 2),
+        ("error_sequence", "zz repeated", 6),
+        ("error_sequence", "yy common", 4),
+        ("error_sequence", "msg 00", 2),
+    ]
+
+
+def test_tool_max_results_per_type_same_in_every_process() -> None:
+    tools = (*("pp", "qq") * 6, "t4", "t3", "t2", "t1", "t0")
+    sessions: list[dict[str, object]] = [
+        {
+            "session_id": name,
+            "outcome": "failure",
+            "files_accessed": ("a.py", "b.md"),
+            "tools_used": tools,
+        }
+        for name in ("one", "two")
+    ]
+    answers = _answers_of_four_processes(
+        "handler_tool_patterns",
+        "extract_tool_patterns",
+        sessions,
+        min_confidence=0.1,
+        max_results_per_type=6,
+    )
+    assert answers[1:] == answers[:1] * 3
+    assert [
+        (r["pattern_type"], r["tools"], r["context"], r["occurrences"])
+        for r in answers[0]
+    ] == [
+        ("tool_sequence", ["pp", "qq"], "sequential_usage", 12),
+        ("tool_sequence", ["pp", "qq", "pp"], "workflow_pattern", 10),
+        ("tool_sequence", ["qq", "pp"], "sequential_usage", 10),
+        ("tool_sequence", ["qq", "pp", "qq"], "workflow_pattern", 10),
+        ("tool_sequence", ["pp", "qq", "t4"], "workflow_pattern", 2),
+        ("tool_sequence", ["qq", "t4", "t3"], "workflow_pattern", 2),
+        ("tool_preference", ["pp"], ".md_files", 2),
+        ("tool_preference", ["pp"], ".py_files", 2),
+        ("tool_preference", ["qq"], ".md_files", 2),
+        ("tool_preference", ["qq"], ".py_files", 2),
+        ("tool_preference", ["t0"], ".md_files", 2),
+        ("tool_preference", ["t0"], ".py_files", 2),
+        ("success_rate", ["pp"], "overall", 12),
+        ("success_rate", ["qq"], "overall", 12),
+        ("success_rate", ["t0"], "overall", 2),
+        ("success_rate", ["t1"], "overall", 2),
+        ("success_rate", ["t2"], "overall", 2),
+        ("success_rate", ["t3"], "overall", 2),
+    ]
+
+
+def test_architecture_max_results_per_type_same_in_every_process() -> None:
+    files = (
+        *(f"m{n}/x.py" for n in reversed(range(4))),
+        *(f"zz/{name}.py" for name in "abc"),
+    )
+    sessions: list[dict[str, object]] = [
+        {"session_id": name, "files_accessed": files} for name in ("one", "two")
+    ]
+    sessions.append({"session_id": "three", "files_accessed": ("m3/x.py", "zz/a.py")})
+    answers = _answers_of_four_processes(
+        "handler_architecture_patterns",
+        "extract_architecture_patterns",
+        sessions,
+        min_confidence=0.5,
+        max_results_per_type=3,
+    )
+    assert answers[1:] == answers[:1] * 3
+    assert [
+        (r["pattern_type"], r["directory_prefix"], r["occurrences"]) for r in answers[0]
+    ] == [
+        ("layer_pattern", "zz", 7),
+        ("layer_pattern", "m3", 3),
+        ("module_boundary", "m3", 3),
+        ("module_boundary", "m0", 2),
+        ("module_boundary", "m1", 2),
+        ("layer_pattern", "m0", 2),
+    ]
